@@ -33,7 +33,7 @@ const FaqChat = ({ items }: { items: IFaqItem[] }) => {
               'mb-2.5 self-start max-w-[90%] lg:max-w-[82%] px-5 py-3.5 bg-accent text-white text-[15px] lg:text-[16px] leading-[1.5] [&_p]:m-0 [&_p+p]:mt-2 [&_a]:text-white [&_a]:underline'
             }
           >
-            {parseHtml(item.content, false)}
+            {parseHtml(item.content)}
           </div>
         </div>
       ))}

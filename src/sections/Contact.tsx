@@ -165,7 +165,7 @@ const Contact = async () => {
           <div className={'flex flex-col gap-2'}>
             <h3 className={LABEL}>{'Adresa'}</h3>
             <div className={VALUE}>
-              {parseHtml(contact.address || 'Křenová 294/16<br>602 00 Brno', false)}
+              {parseHtml(contact.address || 'Křenová 294/16<br>602 00 Brno')}
             </div>
             <a
               href={contact.linkToMap || 'https://maps.app.goo.gl/LWngsct3NGv66d986'}
@@ -179,7 +179,7 @@ const Contact = async () => {
           <div className={'flex flex-col gap-2'}>
             <h3 className={LABEL}>{'Otevírací doba'}</h3>
             <div className={VALUE}>
-              {parseHtml(contact.openHours || 'Pondělí–neděle<br>10:00–19:00', false)}
+              {parseHtml(contact.openHours || 'Pondělí–neděle<br>10:00–19:00')}
             </div>
           </div>
           <div className={'flex flex-col gap-2 min-w-0'}>
