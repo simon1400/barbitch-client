@@ -10,6 +10,8 @@ const OLD_PATHS: [string, string][] = [
   ['/oboci', '/service/oboci'],
   ['/kontakty', '/kontakt'],
   ['/about', '/o-nas'],
+  // Jen přesná adresa: /rezervace/<token> (správa rezervace) funguje dál.
+  ['/rezervace', '/book'],
 ]
 
 /** @type {import('next').NextConfig} */
