@@ -14,6 +14,15 @@ const SOC_LABEL: Record<ISocItem['type'], string> = {
   facebook: 'Facebook',
 }
 
+const SALON_LINKS = [
+  { label: 'O nás', href: '/o-nas' },
+  { label: 'Ceník', href: '/cenik' },
+  { label: 'Dárkový voucher', href: '/darkovy-voucher' },
+  { label: 'Firemní vouchery', href: '/firemni-vouchery' },
+  { label: 'Bitchcard', href: '/bitchcard' },
+  { label: 'Blog', href: '/blog' },
+]
+
 const LABEL = 'm-0 text-[13px] lg:text-[14px] font-medium text-[#ff9dbb]'
 const VALUE =
   'm-0 text-[17px] lg:text-[19px] leading-[1.45] font-bold text-white [&_p]:m-0 [&_p]:inline'
@@ -219,6 +228,21 @@ const Contact = async () => {
       <SocRibbon items={contact.socItems || []} />
 
       <div className={WRAP}>
+        {/* Stránky salonu, na které jinak vede jen jeden odkaz hluboko v obsahu
+            (audit s301: /o-nas a /firemni-vouchery bez odkazu z patičky). */}
+        <nav aria-label={'O salonu'} className={'flex flex-wrap gap-x-6 lg:gap-x-8 pb-4 lg:pb-5'}>
+          {SALON_LINKS.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              className={
+                'py-3 text-[15px] lg:text-[16px] font-bold text-white underline underline-offset-[5px] hover:text-[#ff9dbb]'
+              }
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
         <div
           className={
             'flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-8 pt-6 border-t border-solid border-[#55554f]'

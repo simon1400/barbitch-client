@@ -69,7 +69,7 @@ export const BookServiceItem = ({ service, category, isSelected }: BookServiceIt
                   role={'button'}
                   onClick={(e) => handleInfoService(e)}
                   className={
-                    'inline-block ml-2 text-[11px] text-accent font-light bg-[#A0A0A0] leading-none py-0.5 px-2 rounded-xl'
+                    'inline-block ml-2 text-[11px] text-accent font-light bg-[#A0A0A0] leading-none py-0.5 px-2 rounded-xl relative after:absolute after:-inset-x-1 after:-inset-y-[15px]'
                   }
                 >
                   {'info'}

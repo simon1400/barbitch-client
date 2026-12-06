@@ -98,7 +98,7 @@ export const FirmInquiryForm = ({ email, phone }: { email: string; phone: string
     <aside
       id={'poptavka'}
       aria-labelledby={'poptavka-title'}
-      className={`lg:sticky lg:top-6 self-start scroll-mt-6 ${BOOKING_CARD} text-white p-6 md:p-8`}
+      className={`lg:sticky lg:top-6 lg:row-span-2 self-start scroll-mt-6 ${BOOKING_CARD} text-white p-6 md:p-8`}
     >
       <form noValidate onSubmit={handleSubmit} className={'flex flex-col gap-[18px]'}>
         <div className={'flex flex-col gap-2'}>

@@ -323,8 +323,11 @@ const config: Config = {
           },
         },
         'accordion-up': {
+          // Záloha `0px`: do hydratace Radix proměnnou nenastavil a zavřené sekce
+          // s `forceMount` by první 0,1 s animace měly plnou výšku → na /book
+          // skok celého katalogu (CLS 0,36 na mobilu, 0,09 na desktopu; s320).
           from: {
-            height: 'var(--radix-accordion-content-height)',
+            height: 'var(--radix-accordion-content-height, 0px)',
           },
           to: {
             height: '0',

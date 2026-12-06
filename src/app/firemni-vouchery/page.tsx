@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { Breadcrumbs } from 'components/Breadcrumbs'
 import { Container } from 'components/Container'
+import { Faq } from 'components/dynamicComponents/Faq'
 import Image from 'components/Image'
 import { LogoTag, VoucherHero } from 'components/vouchers/VoucherHero'
 import { getContact } from 'fetch/contact'
@@ -73,6 +74,41 @@ const PRICING = [
     text: 'Osobní nabídka, tištěné vouchery v ceně',
   },
 ]
+
+// Odpovědi jen z toho, co stránka už slibuje (kroky, ceník, náhled voucheru)
+// a z pravidel voucherů — žádné nové podmínky (audit s301, s320).
+const FAQ = {
+  item: [
+    {
+      title: 'Jaký je minimální počet voucherů?',
+      content:
+        '<p>Firemní objednávka je od 10 kusů. Od 20 kusů dostanete množstevní slevu – její výši uvedeme v kalkulaci. Méně kusů koupíte běžně online na stránce <a class="text-primary underline underline-offset-4" href="/darkovy-voucher">Dárkový voucher</a>.</p>',
+    },
+    {
+      title: 'Můžeme platit na fakturu?',
+      content:
+        '<p>Ano. Po potvrzení kalkulace vystavíme fakturu a vouchery pošleme po její úhradě.</p>',
+    },
+    {
+      title: 'Jak rychle vouchery dostaneme?',
+      content:
+        '<p>Kalkulaci a náhled voucheru pošleme do jednoho pracovního dne od poptávky. Po úhradě faktury dodáme vouchery do 2 pracovních dnů – hromadně v PDF, nebo tištěné.</p>',
+    },
+    {
+      title: 'Může být na voucheru logo naší firmy?',
+      content: '<p>Ano, logo doplníme do pravého horního rohu voucheru zdarma.</p>',
+    },
+    {
+      title: 'Na co voucher platí a jak dlouho?',
+      content: `<p>Voucher může být na částku, nebo na konkrétní službu. Každý má unikátní kód a platí ${VOUCHER_VALID_MONTHS} měsíců.</p>`,
+    },
+    {
+      title: 'Jak obdarovaný voucher uplatní?',
+      content:
+        '<p>Termín si vybere online v <a class="text-primary underline underline-offset-4" href="/book">rezervaci</a> a voucher uplatní přímo v salonu Bar.Bitch na Křenové 294/16 v Brně.</p>',
+    },
+  ],
+}
 
 const blockTitle = 'text-[28px] leading-[32px] md:text-[34px] md:leading-[35px] font-bold mb-4'
 
@@ -187,6 +223,11 @@ const FirmVouchers = async () => {
           </div>
 
           <FirmInquiryForm email={contact.email} phone={contact.phone} />
+
+          {/* Na telefonu až za formulářem, na desktopu pod levým sloupcem. */}
+          <div className={'lg:col-start-1'}>
+            <Faq data={FAQ} title={'Časté otázky'} titleClassName={blockTitle} bare />
+          </div>
         </div>
       </Container>
     </main>

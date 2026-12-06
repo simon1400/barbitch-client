@@ -6,6 +6,9 @@ import { NextResponse } from 'next/server'
 // Každý průchod bota jinak znamenal 3+ dotazy do Strapi.
 export const revalidate = 3600
 
+/** Datum poslední změny textu `/firemni-vouchery/page.tsx` — při úpravě stránky posunout. */
+const FIRM_VOUCHERS_UPDATED = '2026-12-06T00:00:00.000Z'
+
 /** `<loc>` je XML — `&` v ad-parametru nebo slugu by jinak rozbil celý dokument. */
 const esc = (value: string): string =>
   value
@@ -29,19 +32,36 @@ export async function GET() {
 
   const at = (value: string | undefined) => value || fallbackDate
 
+  /** Nejnovější `updatedAt` mezi trasami s daným prefixem (/blog/, /service/). */
+  const latest = (prefix: string): string | undefined => {
+    const times = routes
+      .filter((r) => r.slug.startsWith(prefix))
+      .map((r) => new Date(r.update).getTime())
+      .filter((t) => !Number.isNaN(t))
+    return times.length ? new Date(Math.max(...times)).toISOString() : undefined
+  }
+
   const staticRoutes = [
     { update: at(singletons.homepage), slug: ``, priority: '1.0', changefreq: 'weekly' },
-    { update: fallbackDate, slug: '/blog', priority: '0.9', changefreq: 'weekly' },
+    // Seznam článků se mění s nejnovějším článkem (dřív datum jakékoli změny CMS).
+    { update: at(latest('/blog/')), slug: '/blog', priority: '0.9', changefreq: 'weekly' },
     {
       update: at(singletons.voucher),
       slug: '/darkovy-voucher',
       priority: '0.8',
       changefreq: 'monthly',
     },
-    { update: fallbackDate, slug: '/firemni-vouchery', priority: '0.7', changefreq: 'monthly' },
+    // Text je v kódu, ne ve Strapi.
+    {
+      update: FIRM_VOUCHERS_UPDATED,
+      slug: '/firemni-vouchery',
+      priority: '0.7',
+      changefreq: 'monthly',
+    },
     { update: at(singletons.contact), slug: '/kontakt', priority: '0.8', changefreq: 'monthly' },
     { update: at(singletons.pricelist), slug: '/cenik', priority: '0.8', changefreq: 'monthly' },
-    { update: fallbackDate, slug: '/book', priority: '0.8', changefreq: 'monthly' },
+    // Rezervace = katalog služeb; mění se se službami.
+    { update: at(latest('/service/')), slug: '/book', priority: '0.8', changefreq: 'monthly' },
     // Inzerát na pozici — jen když běží nábor (HIRING.enabled).
     ...(HIRING.enabled
       ? [{ update: fallbackDate, slug: '/kariera', priority: '0.7', changefreq: 'weekly' }]
