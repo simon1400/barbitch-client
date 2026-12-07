@@ -5,29 +5,21 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <meta name="supported-color-schemes" content="dark light" />
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
     <title>Stihni to do Vánoc: poslední volné termíny</title>
     <style>
       :root {
         color-scheme: dark light;
         supported-color-schemes: dark light;
       }
-      /* s323: белая кнопка в тёмной теме. Почтовики (Outlook, Apple Mail и др.)
-         перекрашивают белый фон в серый, а чёрный текст оставляют — кнопка
-         пропадает. Фон-градиент они не трогают; плюс явные правила тёмной темы. */
-      @media (prefers-color-scheme: dark) {
-        .btn,
-        .btn a {
-          background: #ffffff !important;
-          background-image: linear-gradient(#ffffff, #ffffff) !important;
-          color: #161615 !important;
-        }
-      }
-      [data-ogsb] .btn,
-      [data-ogsb] .btn a {
-        background-image: linear-gradient(#ffffff, #ffffff) !important;
-      }
-      [data-ogsc] .btn a {
-        color: #161615 !important;
+      /* Apple Mail превращает даты/адреса в синие подчёркнутые ссылки — не надо */
+      a[x-apple-data-detectors] {
+        color: inherit !important;
+        text-decoration: none !important;
+        font-size: inherit !important;
+        font-family: inherit !important;
+        font-weight: inherit !important;
+        line-height: inherit !important;
       }
       @media (max-width: 600px) {
         .container {
@@ -111,15 +103,17 @@
               </td>
             </tr>
 
-            <!-- Кнопка: белая прямоугольная, чёрный текст -->
+            <!-- Кнопка-контур: белая рамка, белый текст, без заливки.
+                 s323: белая заливка с чёрным текстом в Apple Mail (Mac, iPhone)
+                 пропадала — фон он выкидывает, текст оставляет тёмным. -->
             <tr>
               <td style="padding: 28px 40px 36px 40px; text-align: center">
                 <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto">
                   <tr>
-                    <td class="btn" style="background: #ffffff; background-image: linear-gradient(#ffffff, #ffffff)" bgcolor="#ffffff">
+                    <td style="border: 2px solid #ffffff">
                       <a
                         href="https://barbitch.cz/book?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-termine"
-                        style="display: inline-block; background: #ffffff; background-image: linear-gradient(#ffffff, #ffffff); color: #161615; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 2px; text-decoration: none; padding: 16px 36px; border: 1px solid #ffffff"
+                        style="display: inline-block; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 2px; text-decoration: none; padding: 15px 34px"
                       >REZERVOVAT TERMÍN&nbsp;&nbsp;→</a>
                     </td>
                   </tr>
