@@ -25,7 +25,19 @@ const resend = new Resend(process.env.RESEND_API_KEY)
 
 // Белый список шаблонов. Имя подставляется в path.join, поэтому без списка
 // «шаблон» вида ../../../secret прочитал бы посторонний .html с диска.
-const TEMPLATES = new Set(['win-back', 'birthday-discount'])
+// s323: декабрьские рассылки (отложенные кампании Strapi, api::scheduled-campaign)
+const TEMPLATES = new Set([
+  'win-back',
+  'birthday-discount',
+  'xmas-termine',
+  'xmas-voucher',
+  'silvestr',
+])
+
+// s323: Resend отвечает 429 с этими кодами, когда кончилась квота команды.
+// Дальше слать бессмысленно — оставшиеся пачки не трогаем, Strapi останавливает кампанию.
+const QUOTA_ERRORS = new Set(['daily_quota_exceeded', 'monthly_quota_exceeded'])
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const timingSafeEqual = (a: string, b: string): boolean => {
   const bufA = Buffer.from(a)
@@ -61,6 +73,55 @@ interface BulkEmailRequest {
   template: string
   subject: string
   recipients: EmailRecipient[]
+}
+
+type BatchEmail = Parameters<Resend['batch']['send']>[0][number]
+
+// Пачки по 100 через Resend batch API. s323: при 429 квоты остальные пачки не
+// трогаем (quotaExceeded), при rate limit — пауза и один повтор.
+async function sendBatches(batches: BatchEmail[][]) {
+  let successful = 0
+  let failed = 0
+  let quotaExceeded: string | null = null
+  const allResults: Array<{ id?: string; error?: any }> = []
+
+  for (const batch of batches) {
+    if (quotaExceeded) {
+      // квота кончилась на прошлой пачке — эти письма не отправлялись вовсе
+      failed += batch.length
+      allResults.push(...batch.map(() => ({ error: 'not_attempted' })))
+      continue
+    }
+    try {
+      let result = await resend.batch.send(batch)
+      // rate limit (10 req/s) — подождать и повторить один раз
+      if (result.error?.name === 'rate_limit_exceeded') {
+        await sleep(1500)
+        result = await resend.batch.send(batch)
+      }
+
+      // Resend batch returns nested structure: { data: { data: [...] } }
+      const batchResults = (result.data as any)?.data
+      const errName = (result.error as any)?.name as string | undefined
+
+      if (batchResults && Array.isArray(batchResults)) {
+        // Each item in data is { id: string }
+        successful += batchResults.length
+        allResults.push(...batchResults.map((item: any) => ({ id: item.id })))
+      } else {
+        if (errName && QUOTA_ERRORS.has(errName)) quotaExceeded = errName
+        console.error('Batch send error:', result.error)
+        failed += batch.length
+        allResults.push(...batch.map(() => ({ error: errName || 'No response data' })))
+      }
+    } catch (error) {
+      // If batch fails, mark all emails in this batch as failed
+      console.error('Batch send error:', error)
+      failed += batch.length
+      allResults.push(...batch.map(() => ({ error: 'Batch send failed' })))
+    }
+  }
+  return { successful, failed, quotaExceeded, allResults }
 }
 
 export async function POST(req: NextRequest) {
@@ -138,33 +199,7 @@ export async function POST(req: NextRequest) {
       batches.push(batchEmails.slice(i, i + batchSize))
     }
 
-    let successful = 0
-    let failed = 0
-    const allResults: Array<{ id?: string; error?: any }> = []
-
-    for (const batch of batches) {
-      try {
-        const result = await resend.batch.send(batch)
-
-        // Resend batch returns nested structure: { data: { data: [...] } }
-        const batchResults = (result.data as any)?.data
-
-        if (batchResults && Array.isArray(batchResults)) {
-          // Each item in data is { id: string }
-          successful += batchResults.length
-          allResults.push(...batchResults.map((item: any) => ({ id: item.id })))
-        } else {
-          // If no data, treat as failure
-          failed += batch.length
-          allResults.push(...batch.map(() => ({ error: 'No response data' })))
-        }
-      } catch (error) {
-        // If batch fails, mark all emails in this batch as failed
-        console.error('Batch send error:', error)
-        failed += batch.length
-        allResults.push(...batch.map(() => ({ error: 'Batch send failed' })))
-      }
-    }
+    const { successful, failed, quotaExceeded, allResults } = await sendBatches(batches)
 
     return NextResponse.json(
       {
@@ -172,6 +207,7 @@ export async function POST(req: NextRequest) {
         total: recipients.length,
         successful,
         failed,
+        ...(quotaExceeded ? { quotaExceeded } : {}),
         results: recipients.map((recipient, i) => ({
           email: recipient.email,
           status: allResults[i]?.error ? 'rejected' : 'fulfilled',

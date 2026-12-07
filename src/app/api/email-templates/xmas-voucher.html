@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="supported-color-schemes" content="dark light" />
+    <title>Dárek, který si vybere sama: voucher do Bar.Bitch</title>
+    <style>
+      :root {
+        color-scheme: dark light;
+        supported-color-schemes: dark light;
+      }
+      /* s323: белая кнопка в тёмной теме. Почтовики (Outlook, Apple Mail и др.)
+         перекрашивают белый фон в серый, а чёрный текст оставляют — кнопка
+         пропадает. Фон-градиент они не трогают; плюс явные правила тёмной темы. */
+      @media (prefers-color-scheme: dark) {
+        .btn,
+        .btn a {
+          background: #ffffff !important;
+          background-image: linear-gradient(#ffffff, #ffffff) !important;
+          color: #161615 !important;
+        }
+      }
+      [data-ogsb] .btn,
+      [data-ogsb] .btn a {
+        background-image: linear-gradient(#ffffff, #ffffff) !important;
+      }
+      [data-ogsc] .btn a {
+        color: #161615 !important;
+      }
+      @media (max-width: 600px) {
+        .container {
+          width: 100% !important;
+        }
+        .px {
+          padding-left: 20px !important;
+          padding-right: 20px !important;
+        }
+        .h1 {
+          font-size: 27px !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background: #1f1f1f;
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+    "
+  >
+    <!-- Preheader: текст-превью в списке писем, в самом письме не виден -->
+    <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: #161615; opacity: 0">
+      Zaplatíš kartou, PDF máš v e-mailu hned.&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;
+    </div>
+    <!-- Шаблон xmas-voucher (s323): обращение на «ty», белая прямоугольная кнопка, акцент #ff6aa0 на чёрном -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background: #e71e6e">
+      <tr>
+        <td>
+          <table
+            role="presentation"
+            align="center"
+            width="600"
+            class="container"
+            cellspacing="0"
+            cellpadding="0"
+            border="0"
+            style="margin: 0 auto; background: #161615; color: #ffffff; width: 600px"
+          >
+            <!-- Логотип на розовой плашке -->
+            <tr>
+              <td style="padding: 24px; text-align: center; background: #e71e6e">
+                <a href="https://barbitch.cz/?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-voucher" style="text-decoration: none">
+                  <img
+                    src="https://barbitch.cz/assets/logo-email.png"
+                    alt="Bar.Bitch"
+                    width="220"
+                    style="max-width: 220px; height: auto; display: block; margin: 0 auto; border: 0"
+                  />
+                </a>
+              </td>
+            </tr>
+
+            <!-- Надзаголовок + заголовок -->
+            <tr>
+              <td class="px" style="padding: 36px 32px 8px 32px; text-align: center">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 13px; letter-spacing: 3px; color: #ff6aa0; font-weight: 700; text-transform: uppercase; margin-bottom: 12px">
+                  ✦ &nbsp;VÁNOČNÍ VOUCHER&nbsp; ✦
+                </div>
+                <div class="h1" style="font-family: Arial, Helvetica, sans-serif; font-size: 32px; font-weight: 700; line-height: 1.2; color: #ffffff">
+                  Dárek, který si vybere sama
+                </div>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="px" style="padding: 16px 40px 8px 40px; text-align: center">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 25px; color: #e6e6e6">
+                  Voucher na konkrétní službu, nebo na částku. Zaplatíš kartou, Apple&nbsp;Pay nebo Google&nbsp;Pay a PDF ti přijde na e-mail během minuty, takže to stihneš i na poslední chvíli.
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding: 16px 40px 4px 40px">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td style="padding: 11px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #e6e6e6; text-align: left">Gel lak manikúra</td>
+                    <td style="padding: 11px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">990&nbsp;Kč</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 11px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #e6e6e6; text-align: left">Lash lifting</td>
+                    <td style="padding: 11px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">990&nbsp;Kč</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 11px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #e6e6e6; text-align: left">Laminace obočí</td>
+                    <td style="padding: 11px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">880&nbsp;Kč</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 11px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #e6e6e6; text-align: left">Voucher na částku</td>
+                    <td style="padding: 11px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 21px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">500–2&nbsp;000&nbsp;Kč</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding: 16px 40px 0 40px; text-align: center">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 25px; color: #e6e6e6">
+                  Voucher platí 6 měsíců od zakoupení a obdarovaná si termín vybere online.
+                </div>
+              </td>
+            </tr>
+
+            <!-- Кнопка: белая прямоугольная, чёрный текст -->
+            <tr>
+              <td style="padding: 28px 40px 36px 40px; text-align: center">
+                <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto">
+                  <tr>
+                    <td class="btn" style="background: #ffffff; background-image: linear-gradient(#ffffff, #ffffff)" bgcolor="#ffffff">
+                      <a
+                        href="https://barbitch.cz/darkovy-voucher?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-voucher"
+                        style="display: inline-block; background: #ffffff; background-image: linear-gradient(#ffffff, #ffffff); color: #161615; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 2px; text-decoration: none; padding: 16px 36px; border: 1px solid #ffffff"
+                      >KOUPIT VOUCHER&nbsp;&nbsp;→</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Блок под чертой -->
+            <tr>
+              <td class="px" style="padding: 0 40px 32px 40px">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #333333">
+                  <tr>
+                    <td style="padding: 28px 0 0 0; text-align: center">
+                      <div style="font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 700; line-height: 24px; color: #ffffff; margin-bottom: 8px">
+                        Dárky pro celý tým?
+                      </div>
+                      <div style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 23px; color: #bdbdbd; margin-bottom: 12px">
+                        Firemní vouchery od 10 kusů, na fakturu a s vaším logem zdarma.
+                      </div>
+                      <a href="https://barbitch.cz/firemni-vouchery?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-voucher" style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 700; color: #ff6aa0; text-decoration: underline">Poptat firemní vouchery&nbsp;→</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Подпись -->
+            <tr>
+              <td class="px" style="padding: 0 40px 28px 40px; text-align: center">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 21px; color: #a0a0a0">
+                  Těšíme se na tebe!
+                  <br />
+                  Tým <strong style="color: #ffffff">Bar.Bitch</strong> · Křenová 294/16, Brno ·
+                  <a href="https://barbitch.cz/?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-voucher" style="color: #ff6aa0; text-decoration: none">barbitch.cz</a>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Odhlášení (povinné pro marketingová sdělení) -->
+            <tr>
+              <td class="px" style="padding: 16px 40px 24px 40px; background: #0f0f0f">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 18px; color: #8a8a8a; text-align: center">
+                  Tento e-mail ti posíláme, protože jsi klientkou salonu Bar.Bitch. Nechceš už dostávat
+                  naše nabídky?
+                  <a href="{{unsubscribeUrl}}" style="color: #bdbdbd; text-decoration: underline">Odhlas se jedním kliknutím</a>.
+                </div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
