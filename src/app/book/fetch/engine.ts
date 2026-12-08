@@ -52,6 +52,8 @@ export interface IVoucherCheckoutBody {
   email: string
   phone: string
   consent: boolean
+  /** s329: forma voucheru; bez pole = e-mail. Doplatek počítá server. */
+  delivery?: 'email' | 'pickup' | 'packeta'
 }
 
 export const postVoucherCheckout = async (
@@ -70,6 +72,8 @@ export interface IVoucherCheckoutStatus {
   voucherId: string
   /** Zamaskovaný e-mail („pe•••@seznam.cz“), jen po zaplacení. */
   email: string | null
+  /** s329: tištěný voucher (vyzvednutí / Zásilkovna) — jiný text, PDF e-mailem nepřijde. Starý server pole nemá. */
+  delivery?: 'email' | 'pickup' | 'packeta'
 }
 
 export const getVoucherCheckout = async (token: string): Promise<IVoucherCheckoutStatus> => {

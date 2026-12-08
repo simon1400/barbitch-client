@@ -35,6 +35,19 @@ export interface VoucherItem {
 export const VOUCHER_VALID_MONTHS = 6
 export const FOR_NAME_MAX = 18
 export const FROM_NAME_MAX = 24
+
+// s329: tištěný voucher — doplatek k nominálu. Musí sedět s PICKUP_SURCHARGE / PACKETA_SURCHARGE
+// ve strapi voucher-payments-core.ts (hlídá test). Server si částku počítá sám, tohle je jen pro zobrazení.
+export const PICKUP_SURCHARGE = 30
+export const PACKETA_SURCHARGE = 100
+export type VoucherDelivery = 'email' | 'pickup' | 'packeta'
+export const DELIVERY_SURCHARGE: Record<VoucherDelivery, number> = {
+  email: 0,
+  pickup: PICKUP_SURCHARGE,
+  packeta: PACKETA_SURCHARGE,
+}
+/** Zásilkovna jen s klíčem widgetu Packeta (etapa B) — bez něj na webu e-mail a vyzvednutí. */
+export const PACKETA_ENABLED = Boolean(process.env.NEXT_PUBLIC_PACKETA_API_KEY)
 /** Firemní vouchery — nejmenší objednávka. */
 export const FIRM_MIN_COUNT = 10
 /** Logo k firemní poptávce. Server pozná typ podle obsahu: PNG, JPG, WEBP, PDF

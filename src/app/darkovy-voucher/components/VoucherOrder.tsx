@@ -1,5 +1,5 @@
 'use client'
-import type { VoucherItem, VoucherKind } from 'lib/vouchers'
+import type { VoucherDelivery, VoucherItem, VoucherKind } from 'lib/vouchers'
 import type { FormEvent } from 'react'
 
 import { engineErrorCode, postVoucherCheckout } from 'app/book/fetch/engine'
@@ -7,7 +7,14 @@ import { Container } from 'components/Container'
 import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
 import { Input } from 'components/form/Input'
 import { rememberCheckout } from 'lib/voucherCheckout'
-import { FOR_NAME_MAX, formatKc, FROM_NAME_MAX, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
+import {
+  DELIVERY_SURCHARGE,
+  FOR_NAME_MAX,
+  formatKc,
+  FROM_NAME_MAX,
+  PACKETA_ENABLED,
+  VOUCHER_VALID_MONTHS,
+} from 'lib/vouchers'
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -56,12 +63,98 @@ const GroupTitle = ({ children }: { children: string }) => (
   <h3 className={'text-[23px] leading-[28px] font-bold mb-6'}>{children}</h3>
 )
 
+/** s329: adresa a otevírací doba salonu z CMS (Kontakt) — u vyzvednutí tištěného voucheru. */
+export interface SalonInfo {
+  address: string
+  hours: string
+}
+
+const DELIVERY_OPTIONS: { value: VoucherDelivery; label: string; note: string }[] = [
+  { value: 'email', label: 'E-mailem', note: 'PDF hned po zaplacení, zdarma' },
+  {
+    value: 'pickup',
+    label: 'Vytištěný – vyzvednu v salonu',
+    note: 'Na pevném růžovém papíře v obálce, do 1–2 pracovních dnů',
+  },
+  {
+    value: 'packeta',
+    label: 'Vytištěný – Zásilkovna',
+    note: 'Na výdejní místo nebo do Z-BOXu, jen ČR',
+  },
+]
+
+const DeliveryChoice = ({
+  value,
+  onChange,
+  salon,
+}: {
+  value: VoucherDelivery
+  onChange: (v: VoucherDelivery) => void
+  salon: SalonInfo | null
+}) => (
+  <fieldset>
+    <legend className={'text-[23px] leading-[28px] font-bold mb-6'}>{'Forma voucheru'}</legend>
+    <div className={'flex flex-col gap-3'}>
+      {DELIVERY_OPTIONS.filter((o) => o.value !== 'packeta' || PACKETA_ENABLED).map((o) => {
+        const checked = value === o.value
+        const surcharge = DELIVERY_SURCHARGE[o.value]
+        return (
+          <label
+            key={o.value}
+            className={`flex items-start gap-3 p-[14px_16px] border-[1.5px] cursor-pointer duration-200 ${
+              checked ? 'border-primary bg-[#fff5f8]' : 'border-[#1616154D] hover:border-accent'
+            }`}
+          >
+            <input
+              type={'radio'}
+              name={'delivery'}
+              value={o.value}
+              checked={checked}
+              onChange={() => onChange(o.value)}
+              className={'mt-1 w-4 h-4 accent-[#E71E6E] shrink-0'}
+            />
+            <span className={'flex-1 min-w-0'}>
+              <span className={'flex justify-between gap-3 text-[16px] leading-[22px] font-bold'}>
+                <span>{o.label}</span>
+                <span className={'shrink-0'}>
+                  {surcharge ? `+${formatKc(surcharge)}` : 'zdarma'}
+                </span>
+              </span>
+              <span className={'block text-[14px] leading-[20px] text-[#767676] mt-0.5'}>
+                {o.note}
+              </span>
+              {checked && o.value === 'pickup' && salon && (salon.address || salon.hours) && (
+                <span className={'block text-[14px] leading-[20px] mt-2'}>
+                  {salon.address && <b>{salon.address}</b>}
+                  {salon.address && salon.hours && ' · '}
+                  {salon.hours}
+                  <span className={'block text-[#767676]'}>
+                    {'Až bude voucher připravený, napíšeme vám e-mail.'}
+                  </span>
+                </span>
+              )}
+            </span>
+          </label>
+        )
+      })}
+    </div>
+  </fieldset>
+)
+
 /**
  * Katalog voucherů + objednávka. Vybraný voucher sdílí katalog i souhrn;
  * jde nastavit i odkazem `?voucher=<id>` (reklama, banner).
  */
-export const VoucherOrder = ({ items }: { items: VoucherItem[] }) => {
+export const VoucherOrder = ({
+  items,
+  salon = null,
+}: {
+  items: VoucherItem[]
+  salon?: SalonInfo | null
+}) => {
   const [selectedId, setSelectedId] = useState(items[0]?.id ?? '')
+  // s329: e-mail (PDF) | tištěný k vyzvednutí | Zásilkovna (etapa B, jen s klíčem widgetu)
+  const [delivery, setDelivery] = useState<VoucherDelivery>('email')
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, boolean>>>({})
@@ -157,6 +250,7 @@ export const VoucherOrder = ({ items }: { items: VoucherItem[] }) => {
         email,
         phone,
         consent,
+        delivery,
       })
       // Kontakt pro událost Purchase na stránce „Děkujeme“ (v URL nikdy není).
       rememberCheckout(token, { email, phone })
@@ -273,6 +367,8 @@ export const VoucherOrder = ({ items }: { items: VoucherItem[] }) => {
                 </div>
               </div>
 
+              <DeliveryChoice value={delivery} onChange={setDelivery} salon={salon} />
+
               <div>
                 <GroupTitle>{'Vaše údaje'}</GroupTitle>
                 <div className={'grid grid-cols-1 sm:grid-cols-2 gap-[20px_24px] mb-6'}>
@@ -283,7 +379,11 @@ export const VoucherOrder = ({ items }: { items: VoucherItem[] }) => {
                     autoComplete={'email'}
                     name={'email'}
                     label={'E-mail'}
-                    placeholder={'Na tento e-mail přijde PDF'}
+                    placeholder={
+                      delivery === 'email'
+                        ? 'Na tento e-mail přijde PDF'
+                        : 'Sem napíšeme, až bude voucher připravený'
+                    }
                     value={form.email}
                     handleChange={handleChange}
                     required
@@ -330,6 +430,7 @@ export const VoucherOrder = ({ items }: { items: VoucherItem[] }) => {
               item={selected}
               forName={form.forName}
               fromName={form.fromName}
+              delivery={delivery}
               formId={FORM_ID}
               loading={loading}
               error={error}

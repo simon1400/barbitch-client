@@ -2,7 +2,7 @@ import { getAllPost } from 'fetch/blog'
 import { getBookingPricelist } from 'fetch/bookingPricelist'
 import { getContact, getContactExtras } from 'fetch/contact'
 import { BRAND, SITE_URL } from 'lib/seo'
-import { VOUCHER_VALID_MONTHS } from 'lib/vouchers'
+import { PICKUP_SURCHARGE, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
 import { NextResponse } from 'next/server'
 
 /**
@@ -110,7 +110,7 @@ export async function GET() {
     freeCorrection && '- Korekce do 5 dnů od návštěvy zdarma.',
     '- Platba v salonu kartou nebo hotově; vouchery online kartou.',
     extras.howToGetThere?.trim() && `- Jak k nám: ${extras.howToGetThere.trim()}`,
-    `- Dárkové vouchery na službu nebo na částku, PDF e-mailem, platí ${VOUCHER_VALID_MONTHS} měsíců. Firemní vouchery od 10 kusů na fakturu.`,
+    `- Dárkové vouchery na službu nebo na částku, PDF e-mailem, nebo vytištěné k vyzvednutí v salonu (+${PICKUP_SURCHARGE} Kč), platí ${VOUCHER_VALID_MONTHS} měsíců. Firemní vouchery od 10 kusů na fakturu.`,
     '- Provozovatel: Dmytro Pechunka, IČO 17407613.',
   ]
     .filter(Boolean)

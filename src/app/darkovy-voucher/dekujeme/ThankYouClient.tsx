@@ -33,6 +33,34 @@ const trackPurchase = (token: string, price: number) => {
   rememberCheckout(token, { ...contact, tracked: true })
 }
 
+/** s329: zaplacený tištěný voucher — PDF e-mailem nepřijde, voucher připravujeme. */
+const PaperPaid = ({ data }: { data: IVoucherCheckoutStatus }) => {
+  return (
+    <div className={CARD} role={'status'}>
+      <CircleCheckBig className={'w-10 h-10 mx-auto mb-4 text-[#E71E6E]'} />
+      <p className={'text-white text-resMd1 mb-2'}>{'Děkujeme, platba proběhla!'}</p>
+      <p className={'text-[#A0A0A0] text-xss mb-1'}>
+        {`Zaplaceno ${formatKc(data.price)}. Voucher teď vytiskneme a do 1–2 pracovních dnů vám napíšeme na `}
+        <b className={'text-white'}>{data.email}</b>
+        {data.delivery === 'packeta'
+          ? ', že je na cestě Zásilkovnou (i s číslem zásilky).'
+          : ', že je připravený k vyzvednutí v salonu.'}
+      </p>
+      <p className={'text-[#A0A0A0] text-xss mb-5'}>
+        {
+          'Potvrzení platby už je v e-mailu. Voucher platí hned — termín jde rezervovat i před vyzvednutím.'
+        }
+      </p>
+      <Link href={'/book'} className={PRIMARY_BTN}>
+        {'Rezervovat termín'}
+      </Link>
+      <Link href={'/darkovy-voucher'} className={SECONDARY_LINK}>
+        {'Koupit další voucher'}
+      </Link>
+    </div>
+  )
+}
+
 export const ThankYouClient = ({ token }: { token: string }) => {
   const [view, setView] = useState<View>(token ? 'loading' : 'not_found')
   const [polls, setPolls] = useState(0)
@@ -93,7 +121,7 @@ export const ThankYouClient = ({ token }: { token: string }) => {
         <p className={'text-[#A0A0A0] text-xss'}>
           {waiting
             ? 'Chvilku strpení, banka potvrzuje platbu. Stránku nezavírejte.'
-            : 'Jakmile banka platbu potvrdí, pošleme vám voucher v PDF e-mailem. Stránku můžete zavřít.'}
+            : 'Jakmile banka platbu potvrdí, pošleme vám potvrzení e-mailem. Stránku můžete zavřít.'}
         </p>
         {!waiting && (
           <button
@@ -112,6 +140,11 @@ export const ThankYouClient = ({ token }: { token: string }) => {
   }
 
   const data = view as IVoucherCheckoutStatus
+
+  // s329: tištěný voucher — PDF e-mailem nepřijde, voucher připravujeme
+  if (data.status === 'paid' && data.delivery && data.delivery !== 'email') {
+    return <PaperPaid data={data} />
+  }
 
   if (data.status === 'paid') {
     return (

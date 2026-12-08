@@ -3,9 +3,11 @@ import type { Metadata } from 'next'
 import { Breadcrumbs } from 'components/Breadcrumbs'
 import { DynamicContent } from 'components/DynamicContent'
 import { VoucherHero } from 'components/vouchers/VoucherHero'
+import { getContact, getContactExtras } from 'fetch/contact'
 import { getVoucherMeta } from 'fetch/getMeta'
 import { getVoucher } from 'fetch/voucher'
 import { getVoucherCatalog } from 'fetch/voucherCatalog'
+import { stripHtml } from 'lib/homeContent'
 import { BRAND, brandTitle, cmsTitle, ogImages } from 'lib/seo'
 import { ProductSchema } from 'schemasOrg/product'
 
@@ -43,8 +45,21 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
+/** HTML z CKEditoru („<p>Křenová 294/16,<br>Brno</p>“) → jeden řádek textu. */
+const htmlToLine = (html?: string) => stripHtml(String(html ?? '')).replaceAll(' ,', ',')
+
 const Voucher = async () => {
-  const [data, items] = await Promise.all([getVoucher(), getVoucherCatalog()])
+  const [data, items, contact, extras] = await Promise.all([
+    getVoucher(),
+    getVoucherCatalog(),
+    getContact(),
+    getContactExtras(),
+  ])
+  // s329: vyzvednutí tištěného voucheru — adresa a otevírací doba z CMS (HTML z CKEditoru → text)
+  const salon = {
+    address: htmlToLine(contact.address),
+    hours: extras.openHoursShort?.trim() || htmlToLine(contact.openHours),
+  }
   const prices = items.map((i) => i.price)
 
   return (
@@ -75,7 +90,7 @@ const Voucher = async () => {
         ]}
         next={{ prefix: 'Pro firmy:', label: 'Firemní vouchery', url: '/firemni-vouchery' }}
       />
-      <VoucherOrder items={items} />
+      <VoucherOrder items={items} salon={salon} />
       <FirmBanner />
       <DynamicContent data={data.dynamicContent} />
     </main>
