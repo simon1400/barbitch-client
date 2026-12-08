@@ -24,6 +24,12 @@ const TEXT_WIDTH = 204
 // Jméno obdarované v rámečku „pro:“ (stejně jako před s274).
 const NAME_Y = 91.5
 const NAME_SIZE = 24
+// s328: vnitřní šířka rámečku „pro:“ a meze písma pro dlouhá jména
+const NAME_WIDTH = 186
+const NAME_MIN_ONE_LINE = 17
+const NAME_TWO_LINE_MAX = 19
+/** Poloha středu písma nad účařím (podíl velikosti) — pro svislé centrování. */
+const NAME_MID = 0.3
 
 export interface VoucherPdfInput {
   /** Částka (název šablony 500/1000/1500/2000) — pro voucher na částku. */
@@ -85,18 +91,30 @@ const drawServiceTitle = (page: PDFPage, title: string, font: PDFFont) => {
   }
 }
 
-/** Jméno obdarované do rámečku „pro:“ — jiný text se na voucher netiskne. */
+/**
+ * Jméno obdarované do rámečku „pro:“ — jiný text se na voucher netiskne.
+ * s328: dlouhé jméno se zmenší na šířku rámečku, a když by bylo menší než
+ * NAME_MIN_ONE_LINE, zalomí se na dva řádky (dřív přeteklo přes okraj voucheru).
+ */
 const drawName = (page: PDFPage, forName: string, font: PDFFont) => {
   const name = forName.trim()
   if (!name) return
   const { width } = page.getSize()
-  page.drawText(name, {
-    x: centeredX(width, name, font, NAME_SIZE),
-    y: NAME_Y,
-    size: NAME_SIZE,
-    font,
-    color: WHITE,
-  })
+  const fit = (text: string) => NAME_WIDTH / font.widthOfTextAtSize(text, 1)
+
+  const oneLineSize = Math.min(NAME_SIZE, fit(name))
+  const twoLines = oneLineSize < NAME_MIN_ONE_LINE && name.includes(' ')
+  const lines = twoLines ? splitInTwo(name) : [name]
+  const size = twoLines ? Math.min(NAME_TWO_LINE_MAX, ...lines.map(fit)) : oneLineSize
+  // Krátké jméno zůstává přesně tam, kde bylo (NAME_Y při NAME_SIZE).
+  const center = NAME_Y + NAME_SIZE * NAME_MID
+  const gap = size * 1.05
+  let y = center - size * NAME_MID + (gap * (lines.length - 1)) / 2
+
+  for (const line of lines) {
+    page.drawText(line, { x: centeredX(width, line, font, size), y, size, font, color: WHITE })
+    y -= gap
+  }
 }
 
 /** Vyplněný voucher jako PDF (bajty). */
