@@ -166,8 +166,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Template "${template}" not found` }, { status: 404 })
     }
 
+    // Адрес не в ASCII («á», кириллица) Resend отклоняет вместе со всей пачкой
+    // из 100 (8.12: 2 таких адреса → 200 писем не ушло). Strapi их уже режет,
+    // здесь — страховка: такой адрес не отправляем, остальные идут как обычно.
+    const isAscii = (s: string) => /^[\x21-\x7E]+$/.test(s)
+    const sendable = recipients.filter((r) => isAscii(String(r.email || '')))
+
     // Prepare batch emails
-    const batchEmails = recipients.map((recipient) => {
+    const batchEmails = sendable.map((recipient) => {
       // Replace variables in template
       let personalizedHtml = htmlTemplate
       // {{unsubscribeUrl}} есть в шаблонах всегда (s271): без ссылки из Strapi — mailto
@@ -201,19 +207,29 @@ export async function POST(req: NextRequest) {
 
     const { successful, failed, quotaExceeded, allResults } = await sendBatches(batches)
 
+    // results — по порядку исходных recipients (Strapi сопоставляет по индексу)
+    let k = 0
+    const results = recipients.map((recipient) => {
+      if (!isAscii(String(recipient.email || ''))) {
+        return { email: recipient.email, status: 'rejected', error: 'invalid_address', id: null }
+      }
+      const r = allResults[k++]
+      return {
+        email: recipient.email,
+        status: r?.error ? 'rejected' : 'fulfilled',
+        error: r?.error || null,
+        id: r?.id || null,
+      }
+    })
+
     return NextResponse.json(
       {
         success: true,
         total: recipients.length,
         successful,
-        failed,
+        failed: failed + (recipients.length - sendable.length),
         ...(quotaExceeded ? { quotaExceeded } : {}),
-        results: recipients.map((recipient, i) => ({
-          email: recipient.email,
-          status: allResults[i]?.error ? 'rejected' : 'fulfilled',
-          error: allResults[i]?.error || null,
-          id: allResults[i]?.id || null,
-        })),
+        results,
       },
       { status: 200 },
     )
