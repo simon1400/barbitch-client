@@ -32,12 +32,35 @@ jobs:
             if [ -d .next/static ]; then cp -r --update=none .next/static/. "$STATIC_ARCHIVE"/; fi
             find "$STATIC_ARCHIVE" -type f -mtime +30 -delete
             find "$STATIC_ARCHIVE" -mindepth 1 -type d -empty -delete
-            npm ci
+            # `next build` wipes .next — including the standalone server PM2 runs. Keep a copy of the
+            # working build so a failed build does not leave the site on 502 (08.12.2026: a one-off
+            # Google Fonts error failed the build, the old script restarted PM2 on nothing).
+            PREV=/opt/barbitch-client-prev-standalone
+            rm -rf "$PREV"
+            if [ -f .next/standalone/server.js ]; then cp -a .next/standalone "$PREV"; fi
+            npm ci || { echo "❌ npm ci failed — site keeps running the previous build"; exit 1; }
             # Data cache (unstable_cache / fetch) survives `next build`. Without wiping it the
             # build prerenders feed.xml, the homepage and blog posts from the PREVIOUS build's
             # Strapi data (served stale until revalidate, ~1 h). Webpack/SWC caches stay.
             rm -rf .next/cache/fetch-cache
-            npm run build
+            # Second attempt after a pause: next/font downloads Google Fonts at build time.
+            BUILD_OK=0
+            for ATTEMPT in 1 2; do
+              if npm run build && [ -f .next/standalone/server.js ]; then BUILD_OK=1; break; fi
+              echo "⚠️ Build failed (attempt $ATTEMPT)"
+              [ "$ATTEMPT" = 1 ] && sleep 20
+            done
+            if [ "$BUILD_OK" != 1 ]; then
+              if [ -f "$PREV/server.js" ]; then
+                rm -rf .next/standalone
+                mkdir -p .next
+                cp -a "$PREV" .next/standalone
+                pm2 restart barbitch-client
+                echo "↩️ Previous build restored and restarted"
+              fi
+              echo "❌ Build failed twice — deployment NOT done"
+              exit 1
+            fi
             cp -r public .next/standalone/
             mkdir -p .next/standalone/.next/static
             cp -r --update=none "$STATIC_ARCHIVE"/. .next/standalone/.next/static/
