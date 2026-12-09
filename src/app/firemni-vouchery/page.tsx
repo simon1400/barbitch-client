@@ -7,7 +7,7 @@ import Image from 'components/Image'
 import { LogoTag, VoucherHero } from 'components/vouchers/VoucherHero'
 import { getContact } from 'fetch/contact'
 import { BRAND, ogImages } from 'lib/seo'
-import { VOUCHER_VALID_MONTHS } from 'lib/vouchers'
+import { PAPER_FEE, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
 
 import { FirmInquiryForm } from './FirmInquiryForm'
 
@@ -17,7 +17,7 @@ const PAGE_URL = 'https://barbitch.cz/firemni-vouchery'
 // „Brno“ jen tam, kde v titulku chybí a lidé hledají s městem (s305, souhlas majitele).
 const TITLE = 'Firemní dárkové vouchery Brno | Bar.Bitch'
 const DESCRIPTION =
-  'Dárkové vouchery do beauty salonu Barbitch Brno pro tým, klienty a partnery. Od 10 kusů, na fakturu, s vaším logem, hromadně v PDF nebo tištěné.'
+  'Dárkové vouchery do beauty salonu Barbitch Brno pro tým, klienty a partnery. Na fakturu, s vaším logem, od 5 kusů se slevou, v PDF nebo tištěné.'
 
 export const metadata: Metadata = {
   // `absolute` — šablona layoutu by přidala druhé „| Barbitch“.
@@ -57,19 +57,20 @@ const STEPS = [
 ]
 
 // Konkrétní slevy se neuvádějí (rozhodnutí majitelky 24. 10. 2026) — přijdou v kalkulaci.
+// Stupně 1–4 / 5–14 / 15+ a tisk zdarma od 15 ks — rozhodnutí majitele 9. 12. 2026.
 const PRICING = [
   {
-    count: '10–19 ks',
+    count: '1–4 ks',
     price: 'běžná cena',
-    text: 'Vouchery na částku i službu, logo zdarma',
+    text: `Vouchery na částku i službu, logo zdarma, tisk +${PAPER_FEE} Kč/ks`,
   },
   {
-    count: '20–49 ks',
+    count: '5–14 ks',
     price: 'množstevní sleva',
     text: 'Výši slevy uvedeme v kalkulaci',
   },
   {
-    count: '50+ ks',
+    count: '15+ ks',
     price: 'individuálně',
     text: 'Osobní nabídka, tištěné vouchery v ceně',
   },
@@ -82,7 +83,7 @@ const FAQ = {
     {
       title: 'Jaký je minimální počet voucherů?',
       content:
-        '<p>Firemní objednávka je od 10 kusů. Od 20 kusů dostanete množstevní slevu – její výši uvedeme v kalkulaci. Méně kusů koupíte běžně online na stránce <a class="text-primary underline underline-offset-4" href="/darkovy-voucher">Dárkový voucher</a>.</p>',
+        '<p>Na fakturu objednáte už jeden voucher. Od 5 kusů dostanete množstevní slevu – její výši uvedeme v kalkulaci, od 15 kusů připravíme osobní nabídku a tištěné vouchery jsou v ceně. Jednotlivé vouchery koupíte i online kartou na stránce <a class="text-primary underline underline-offset-4" href="/darkovy-voucher">Dárkový voucher</a>.</p>',
     },
     {
       title: 'Můžeme platit na fakturu?',
@@ -92,7 +93,7 @@ const FAQ = {
     {
       title: 'Jak rychle vouchery dostaneme?',
       content:
-        '<p>Kalkulaci a náhled voucheru pošleme do jednoho pracovního dne od poptávky. Po úhradě faktury dodáme vouchery do 2 pracovních dnů – hromadně v PDF, nebo tištěné.</p>',
+        '<p>Kalkulaci a náhled voucheru pošleme do jednoho pracovního dne od poptávky. Po úhradě faktury dodáme vouchery do 2 pracovních dnů – hromadně v PDF, nebo tištěné: vyzvednete si je v salonu, nebo je pošleme poštou.</p>',
     },
     {
       title: 'Může být na voucheru logo naší firmy?',
@@ -113,14 +114,14 @@ const FAQ = {
 const blockTitle = 'text-[28px] leading-[32px] md:text-[34px] md:leading-[35px] font-bold mb-4'
 
 const Preview = ({ src, label }: { src: string; label: string }) => (
-  <figure className={'w-[160px] sm:w-[220px]'}>
-    {/* Celý voucher na výšku (šablona 238 × 522 pt). */}
+  <figure className={'w-[160px] sm:w-[260px]'}>
+    {/* Tištěný voucher A4 na růžovém papíře (docs/vouchers/print-a4, vzorek). */}
     <div
       className={
-        'relative aspect-[238/522] overflow-hidden bg-primary shadow-[0_20px_40px_rgba(0,0,0,.18)]'
+        'relative aspect-[595/842] overflow-hidden bg-[#ec4d8c] shadow-[0_20px_40px_rgba(0,0,0,.18)]'
       }
     >
-      <Image src={src} alt={''} fill sizes={'220px'} className={'object-cover'} />
+      <Image src={src} alt={''} fill sizes={'260px'} className={'object-cover'} />
       <LogoTag small />
     </div>
     <figcaption className={'mt-3 text-[14px] leading-[20px] font-medium text-[#444]'}>
@@ -136,7 +137,7 @@ const FirmVouchers = async () => {
     <main>
       <VoucherHero
         variant={'logo'}
-        kicker={'Pro firmy · od 10 kusů'}
+        kicker={'Pro firmy · na fakturu'}
         title={'Firemní vouchery'}
         perex={
           'Dárek pro tým, klienty a partnery. Na fakturu, s vaším logem, hromadně v PDF nebo tištěné.'
@@ -213,11 +214,17 @@ const FirmVouchers = async () => {
               <p
                 className={'text-[16px] leading-[26px] font-medium text-[#444] max-w-[620px] mb-8'}
               >
-                {`Na částku nebo na konkrétní službu. Do pravého horního rohu doplníme logo vaší firmy. Každý voucher má unikátní kód a platí ${VOUCHER_VALID_MONTHS} měsíců.`}
+                {`Tištěný voucher je list A4 z pevného růžového papíru, složený na třetiny. Na částku nebo na konkrétní službu, se jménem obdarovaného; do pravého horního rohu doplníme logo vaší firmy. Každý voucher má unikátní kód a platí ${VOUCHER_VALID_MONTHS} měsíců. V PDF posíláme stejný voucher elektronicky.`}
               </p>
               <div className={'flex flex-wrap gap-6 sm:gap-8'}>
-                <Preview src={'/assets/vouchers/v1000.webp'} label={'Voucher na částku'} />
-                <Preview src={'/assets/vouchers/sluzba.webp'} label={'Voucher na službu'} />
+                <Preview
+                  src={'/assets/vouchers/tisk-castka.webp'}
+                  label={'Tištěný voucher na částku'}
+                />
+                <Preview
+                  src={'/assets/vouchers/tisk-sluzba.webp'}
+                  label={'Tištěný voucher na službu'}
+                />
               </div>
             </section>
           </div>

@@ -5,11 +5,17 @@ import Image from 'components/Image'
 const voucherShadow = 'shadow-[0_30px_60px_rgba(0,0,0,.4)]'
 
 /** Štítek „Vaše logo“ v pravém horním rohu náhledu (firemní vouchery). */
-export const LogoTag = ({ small = false }: { small?: boolean }) => (
+export const LogoTag = ({
+  small = false,
+  className = '',
+}: {
+  small?: boolean
+  className?: string
+}) => (
   <span
     className={`absolute top-0 right-0 bg-accent text-white font-bold uppercase tracking-[.1em] ${
       small ? 'text-[10px] leading-[13px] p-[6px_8px]' : 'text-[11px] leading-[14px] p-[8px_10px]'
-    }`}
+    } ${className}`}
   >
     {'Vaše logo'}
   </span>
@@ -93,15 +99,27 @@ export const VoucherHero = ({
           </div>
         )}
         <div
-          className={`relative w-[112px] md:w-[210px] lg:w-[230px] aspect-[238/522] rotate-[6deg] ${voucherShadow}`}
+          className={`relative rotate-[6deg] ${voucherShadow} ${
+            variant === 'logo'
+              ? // s331: firmy — tištěný voucher A4 na růžovém papíře
+                'w-[118px] md:w-[300px] lg:w-[330px] aspect-[595/842]'
+              : 'w-[112px] md:w-[210px] lg:w-[230px] aspect-[238/522]'
+          }`}
         >
           <Image
-            src={`/assets/vouchers/${variant === 'logo' ? 'sluzba' : 'v1000'}.webp`}
+            src={`/assets/vouchers/${variant === 'logo' ? 'tisk-sluzba' : 'v1000'}.webp`}
             alt={''}
             fill
-            sizes={'(max-width: 768px) 112px, 230px'}
+            sizes={
+              variant === 'logo'
+                ? '(max-width: 768px) 118px, 330px'
+                : '(max-width: 768px) 112px, 230px'
+            }
           />
-          {variant === 'logo' && <LogoTag />}
+          {/* na telefonu je voucher malý — menší štítek, ať nezakryje logo salonu */}
+          {variant === 'logo' && (
+            <LogoTag className={'max-md:text-[7px] max-md:leading-[9px] max-md:p-[3px_5px]'} />
+          )}
         </div>
       </div>
 

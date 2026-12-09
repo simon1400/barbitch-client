@@ -51,8 +51,8 @@ export const DELIVERY_FEE: Record<VoucherDelivery, number> = {
 export const surchargeOf = (form: VoucherForm, delivery: VoucherDelivery) =>
   form === 'email' ? 0 : PAPER_FEE + DELIVERY_FEE[delivery]
 export const isPostal = (d: VoucherDelivery) => d === 'post' || d === 'post_registered'
-/** Firemní vouchery — nejmenší objednávka. */
-export const FIRM_MIN_COUNT = 10
+/** Firemní vouchery — nejmenší objednávka (s331: stupně 1–4 / 5–14 / 15+, rozhodnutí majitele 9. 12. 2026). */
+export const FIRM_MIN_COUNT = 1
 /** Logo k firemní poptávce. Server pozná typ podle obsahu: PNG, JPG, WEBP, PDF
  * (soubor .ai z Illustratoru obvykle obsahuje PDF, projde také). */
 export const FIRM_LOGO_MAX_BYTES = 5 * 1024 * 1024

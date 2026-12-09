@@ -19,11 +19,11 @@ export const FirmBanner = () => (
           {'Pro firmy'}
         </span>
         <span className={'text-[28px] leading-[32px] md:text-[34px] md:leading-[38px] font-bold'}>
-          {'Firemní vouchery od 10 kusů'}
+          {'Firemní vouchery na fakturu'}
         </span>
         <span className={'text-[16px] leading-[26px] font-medium opacity-75 max-w-[640px]'}>
           {
-            'Faktura na firmu, vaše logo na voucheru, hromadné dodání. Zjistěte víc na samostatné stránce.'
+            'Faktura na firmu, vaše logo na voucheru, od 5 kusů množstevní sleva. Zjistěte víc na samostatné stránce.'
           }
         </span>
       </span>

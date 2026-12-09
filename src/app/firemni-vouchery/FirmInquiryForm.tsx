@@ -133,10 +133,10 @@ export const FirmInquiryForm = ({ email, phone }: { email: string; phone: string
             type={'number'}
             min={FIRM_MIN_COUNT}
             inputMode={'numeric'}
-            placeholder={String(FIRM_MIN_COUNT)}
+            placeholder={'např. 10'}
             required
             error={errors.count}
-            errorText={`Nejméně ${FIRM_MIN_COUNT} kusů`}
+            errorText={'Zadejte počet voucherů'}
           />
           <Input {...field('value')} label={'Hodnota / služba'} placeholder={'např. 1 000 Kč'} />
           <Input
