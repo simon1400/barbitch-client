@@ -13,7 +13,7 @@ export const DELIVERY_TITLE: Record<VoucherDelivery, string> = {
   pickup: 'Osobně v salonu',
   post: 'Česká pošta – obyčejné psaní',
   post_registered: 'Česká pošta – doporučené psaní',
-  packeta: 'Zásilkovna',
+  alzabox: 'AlzaBox',
 }
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (

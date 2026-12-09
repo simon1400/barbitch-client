@@ -38,7 +38,7 @@ const PAPER_NEXT: Record<string, string> = {
   pickup: ', že je připravený k vyzvednutí v salonu.',
   post: ', až ho pošleme obyčejným psaním — Česká pošta ho obvykle doručí další pracovní den.',
   post_registered: ', až ho pošleme doporučeně (i s číslem zásilky pro sledování).',
-  packeta: ', že je na cestě Zásilkovnou (i s číslem zásilky).',
+  alzabox: ', že je na cestě do AlzaBoxu. Kód k vyzvednutí pošle Alza SMS.',
 }
 
 /** s329: zaplacený tištěný voucher — PDF e-mailem nepřijde, voucher připravujeme. */

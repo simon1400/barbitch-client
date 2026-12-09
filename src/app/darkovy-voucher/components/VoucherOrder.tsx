@@ -1,6 +1,5 @@
 'use client'
 import type { IVoucherCheckoutBody } from 'app/book/fetch/engine'
-import type { PacketaPoint } from 'lib/packetaWidget'
 import type { VoucherDelivery, VoucherForm, VoucherItem, VoucherKind } from 'lib/vouchers'
 import type { FormEvent, ReactNode } from 'react'
 
@@ -9,15 +8,12 @@ import Alert from 'components/Alert'
 import { Container } from 'components/Container'
 import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
 import { Input } from 'components/form/Input'
-import { pickPacketaPoint } from 'lib/packetaWidget'
 import { rememberCheckout } from 'lib/voucherCheckout'
 import {
   DELIVERY_FEE,
   FOR_NAME_MAX,
   formatKc,
   isPostal,
-  PACKETA_API_KEY,
-  PACKETA_ENABLED,
   PAPER_FEE,
   surchargeOf,
   VOUCHER_VALID_MONTHS,
@@ -45,6 +41,8 @@ interface FormState {
   addressStreet: string
   addressCity: string
   addressZip: string
+  /** AlzaBox: název nebo adresa boxu */
+  pickupPoint: string
 }
 
 /** Pořadí = pořadí v DOM: první chyba dostane fokus. */
@@ -67,6 +65,7 @@ const EMPTY_FORM: FormState = {
   addressStreet: '',
   addressCity: '',
   addressZip: '',
+  pickupPoint: '',
 }
 
 const STEPS = ['Voucher', 'Komu a jak', 'Platba']
@@ -174,6 +173,9 @@ const NoteText = ({ children }: { children: ReactNode }) => (
   <p className={'m-0 text-[13px] leading-[19px] font-medium text-[#5c5c5c]'}>{children}</p>
 )
 
+/** Mapa AlzaBoxů — Alza widget pro cizí weby nemá, zákazník box opíše. */
+const ALZABOX_MAP_URL = 'https://www.alza.cz/alzabox'
+
 const priceText = (fee: number) => (fee ? `+${formatKc(fee)}` : 'zdarma')
 
 /** Kód chyby ze serveru → pole formuláře. */
@@ -194,8 +196,6 @@ const checkoutErrorText = (code: string) => {
   if (['invalid_voucherId', 'invalid_delivery', 'invalid_form'].includes(code)) {
     return 'Tuto objednávku teď nejde dokončit. Obnovte prosím stránku.'
   }
-  if (code === 'invalid_pickupPoint')
-    return 'Vybrané výdejní místo už není k dispozici, vyberte prosím jiné.'
   if (SERVER_FIELD[code]) return 'Zkontrolujte prosím označené pole.'
   if (code === 'too_many')
     return 'Příliš mnoho objednávek za krátkou dobu. Zkuste to prosím později.'
@@ -204,9 +204,7 @@ const checkoutErrorText = (code: string) => {
 
 /** Prvek, na který jde fokus u chyby pole. */
 const fieldElement = (key: ErrorKey) =>
-  key === 'pickupPoint'
-    ? document.getElementById('packeta-pick')
-    : document.querySelector<HTMLElement>(`#${FORM_ID} [name="${key}"]`)
+  document.querySelector<HTMLElement>(`#${FORM_ID} [name="${key}"]`)
 
 /**
  * Katalog voucherů + objednávka. Vybraný voucher jde nastavit i odkazem `?voucher=<id>`
@@ -223,8 +221,6 @@ export const VoucherOrder = ({
   const [step, setStep] = useState<'pick' | 'order'>('pick')
   const [voucherForm, setVoucherForm] = useState<VoucherForm>('email')
   const [delivery, setDelivery] = useState<VoucherDelivery>('pickup')
-  const [point, setPoint] = useState<PacketaPoint | null>(null)
-  const [pointError, setPointError] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, boolean>>>({})
@@ -243,7 +239,7 @@ export const VoucherOrder = ({
   const [tab, setTab] = useState<VoucherKind>('castka')
 
   const paper = voucherForm === 'paper'
-  const packeta = paper && delivery === 'packeta'
+  const alzabox = paper && delivery === 'alzabox'
   const postal = paper && isPostal(delivery)
 
   /** Krok podle adresy (načtení stránky, „zpět“ / „vpřed“ v prohlížeči, odkaz #vouchery). */
@@ -338,19 +334,6 @@ export const VoucherOrder = ({
     setErrors((prev) => ({ ...prev, [name]: false }))
   }
 
-  const choosePoint = async () => {
-    setPointError(null)
-    try {
-      const picked = await pickPacketaPoint(PACKETA_API_KEY)
-      if (picked) {
-        setPoint(picked)
-        setErrors((prev) => ({ ...prev, pickupPoint: false }))
-      }
-    } catch {
-      setPointError('Mapu Zásilkovny se nepodařilo otevřít. Zkuste to prosím znovu.')
-    }
-  }
-
   /** Fokus a posun na pole (střed obrazovky — dole je lišta s platbou). */
   const focusField = (key: ErrorKey) => {
     const el = fieldElement(key)
@@ -365,10 +348,10 @@ export const VoucherOrder = ({
     const next: Partial<Record<ErrorKey, boolean>> = {
       forName: form.forName.trim().length < 2,
       email: !EMAIL_RE.test(form.email.trim()),
-      phone: packeta && form.phone.replace(/\D/g, '').length < 9,
-      pickupPoint: packeta && !point,
+      phone: alzabox && form.phone.replace(/\D/g, '').length < 9,
+      pickupPoint: alzabox && form.pickupPoint.trim().length < 3,
       recipientName:
-        (packeta || postal) &&
+        (alzabox || postal) &&
         !(form.recipientName.trim().length >= 3 && form.recipientName.trim().includes(' ')),
       addressStreet:
         postal && !(form.addressStreet.trim().length >= 3 && /\d/.test(form.addressStreet)),
@@ -394,8 +377,13 @@ export const VoucherOrder = ({
         addressZip: form.addressZip.trim(),
       }
     }
-    if (packeta && point)
-      return { delivery, recipientName: form.recipientName.trim(), pickupPoint: point }
+    if (alzabox) {
+      return {
+        delivery,
+        recipientName: form.recipientName.trim(),
+        pickupPoint: { name: form.pickupPoint.trim() },
+      }
+    }
     return { delivery }
   }
 
@@ -469,16 +457,12 @@ export const VoucherOrder = ({
       note: 'Prioritně, se sledováním zásilky a předáním proti podpisu',
       price: priceText(DELIVERY_FEE.post_registered),
     },
-    ...(PACKETA_ENABLED
-      ? [
-          {
-            value: 'packeta' as const,
-            title: DELIVERY_TITLE.packeta,
-            note: 'Z-BOX nebo výdejní místo, se sledováním zásilky',
-            price: priceText(DELIVERY_FEE.packeta),
-          },
-        ]
-      : []),
+    {
+      value: 'alzabox',
+      title: DELIVERY_TITLE.alzabox,
+      note: 'Do vybraného AlzaBoxu, kód k vyzvednutí pošle Alza SMS',
+      price: priceText(DELIVERY_FEE.alzabox),
+    },
   ]
 
   const recipientInput = (label: string) => (
@@ -568,62 +552,36 @@ export const VoucherOrder = ({
     }
     return (
       <Panel>
-        <div className={'flex flex-col gap-2'}>
-          <span
-            className={`text-[16px] leading-[22px] font-bold ${errors.pickupPoint ? 'text-red-500' : ''}`}
-          >
-            {'Výdejní místo nebo Z-BOX'}
-            <span className={'text-primary'}>{' *'}</span>
-          </span>
-          {point ? (
-            <div
-              className={
-                'flex flex-wrap items-center justify-between gap-[12px_18px] p-[14px_16px] bg-white border-[1.5px] border-accent'
-              }
-            >
-              <span className={'text-[14px] leading-[20px]'}>
-                <b>{point.name}</b>
-                <br />
-                {[point.street, [point.zip, point.city].filter(Boolean).join(' ')]
-                  .filter(Boolean)
-                  .join(', ')}
-              </span>
-              <button
-                id={'packeta-pick'}
-                type={'button'}
-                onClick={choosePoint}
-                className={
-                  'h-12 px-[22px] bg-white border-2 border-accent text-[12px] font-bold uppercase tracking-[.04em]'
-                }
-              >
-                {'Změnit'}
-              </button>
-            </div>
-          ) : (
-            <div className={'flex flex-wrap items-center gap-[12px_18px]'}>
-              <button
-                id={'packeta-pick'}
-                type={'button'}
-                onClick={choosePoint}
-                aria-invalid={errors.pickupPoint || undefined}
-                className={`h-12 px-[22px] bg-white border-2 text-[12px] font-bold uppercase tracking-[.04em] ${
-                  errors.pickupPoint ? 'border-red-500' : 'border-accent'
-                }`}
-              >
-                {'Vybrat na mapě'}
-              </button>
-              <span
-                className={`text-[14px] leading-[20px] ${errors.pickupPoint ? 'text-red-500 font-bold' : 'text-[#5c5c5c]'}`}
-              >
-                {'Povinné – bez vybraného místa nejde objednávku zaplatit.'}
-              </span>
-            </div>
-          )}
-          {pointError && <span className={'text-[13px] font-bold text-red-500'}>{pointError}</span>}
+        <div className={'grid grid-cols-1 sm:grid-cols-2 gap-[18px_24px]'}>
+          <Input
+            variant={'soft'}
+            name={'pickupPoint'}
+            label={'AlzaBox'}
+            placeholder={'AlzaBox Brno – Křenová'}
+            value={form.pickupPoint}
+            handleChange={handleChange}
+            maxLength={120}
+            required
+            error={errors.pickupPoint}
+            errorText={'Napište, do kterého AlzaBoxu voucher poslat'}
+            hint={
+              <>
+                {'Název nebo adresa boxu – '}
+                <a
+                  href={ALZABOX_MAP_URL}
+                  target={'_blank'}
+                  rel={'noopener noreferrer'}
+                  className={'underline font-bold'}
+                >
+                  {'najít AlzaBox na mapě'}
+                </a>
+              </>
+            }
+          />
+          {recipientInput('Jméno a příjmení příjemce')}
         </div>
-        <div className={'max-w-[480px]'}>{recipientInput('Jméno a příjmení příjemce')}</div>
         <NoteText>
-          {'Kód k vyzvednutí pošle Zásilkovna na telefon uvedený výše ve Vašich údajích.'}
+          {'Kód k vyzvednutí pošle Alza na telefon uvedený výše ve Vašich údajích.'}
         </NoteText>
       </Panel>
     )
@@ -748,12 +706,12 @@ export const VoucherOrder = ({
                       placeholder={'+420'}
                       value={form.phone}
                       handleChange={handleChange}
-                      required={packeta}
+                      required={alzabox}
                       error={errors.phone}
                       errorText={'Zadejte telefon (aspoň 9 číslic)'}
                       hint={
-                        packeta
-                          ? 'U Zásilkovny povinný – přijde na něj kód k vyzvednutí.'
+                        alzabox
+                          ? 'U AlzaBoxu povinný – přijde na něj kód k vyzvednutí.'
                           : 'Nepovinný.'
                       }
                     />

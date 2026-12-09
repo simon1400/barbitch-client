@@ -40,20 +40,17 @@ export const FOR_NAME_MAX = 18
 // Server si částku počítá sám, tohle je jen pro zobrazení. Tarify 12/2026.
 export const PAPER_FEE = 30
 export type VoucherForm = 'email' | 'paper'
-export type VoucherDelivery = 'pickup' | 'post' | 'post_registered' | 'packeta'
+export type VoucherDelivery = 'pickup' | 'post' | 'post_registered' | 'alzabox'
 export const DELIVERY_FEE: Record<VoucherDelivery, number> = {
   pickup: 0,
   post: 36,
   post_registered: 88,
-  packeta: 89,
+  alzabox: 54,
 }
 /** Doplatek celkem: tisk + doprava (e-mail = 0). */
 export const surchargeOf = (form: VoucherForm, delivery: VoucherDelivery) =>
   form === 'email' ? 0 : PAPER_FEE + DELIVERY_FEE[delivery]
 export const isPostal = (d: VoucherDelivery) => d === 'post' || d === 'post_registered'
-/** Klíč widgetu Packeta (API key, ne heslo). Bez něj Zásilkovna na webu není (server ji odmítne). */
-export const PACKETA_API_KEY = process.env.NEXT_PUBLIC_PACKETA_API_KEY ?? ''
-export const PACKETA_ENABLED = Boolean(PACKETA_API_KEY)
 /** Firemní vouchery — nejmenší objednávka. */
 export const FIRM_MIN_COUNT = 10
 /** Logo k firemní poptávce. Server pozná typ podle obsahu: PNG, JPG, WEBP, PDF

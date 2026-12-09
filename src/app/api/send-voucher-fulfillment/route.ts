@@ -35,7 +35,7 @@ const DELIVERIES: FulfillmentMail['delivery'][] = [
   'pickup',
   'post',
   'post_registered',
-  'packeta',
+  'alzabox',
   'handover',
 ]
 const deliveryOf = (v: unknown): FulfillmentMail['delivery'] =>
@@ -54,8 +54,8 @@ const addressOf = (v: unknown) => {
     .slice(0, 200)
 }
 
-/** Sledování jen u Zásilkovny a České pošty. */
-const TRACKING_HOSTS = ['https://tracking.packeta.com/', 'https://www.postaonline.cz/']
+/** Sledování jen u České pošty (AlzaBox veřejný odkaz nemá). */
+const TRACKING_HOSTS = ['https://www.postaonline.cz/']
 
 const salonOf = (v: unknown): FulfillmentMail['salon'] => {
   const s = (v && typeof v === 'object' ? v : {}) as Body

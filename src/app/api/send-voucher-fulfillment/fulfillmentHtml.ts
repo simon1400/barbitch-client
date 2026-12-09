@@ -11,7 +11,7 @@ export interface FulfillmentMail {
   voucherId: string
   sum: number
   serviceName: string | null
-  delivery: 'pickup' | 'post' | 'post_registered' | 'packeta' | 'handover'
+  delivery: 'pickup' | 'post' | 'post_registered' | 'alzabox' | 'handover'
   surcharge: number
   /** s331: rozpad doplatku */
   paperFee: number
@@ -109,14 +109,14 @@ const DELIVERY_NAME: Record<FulfillmentMail['delivery'], string> = {
   handover: 'Předán v salonu',
   post: 'Česká pošta, obyčejné psaní',
   post_registered: 'Česká pošta, doporučené psaní',
-  packeta: 'Zásilkovna',
+  alzabox: 'AlzaBox',
 }
 
 /** Kam: adresa / výdejní místo (u vyzvednutí nic). */
 const whereRows = (m: FulfillmentMail) => {
-  if (m.delivery === 'packeta') {
+  if (m.delivery === 'alzabox') {
     return [
-      row('Výdejní místo', esc(m.pickupPointLine) || '—'),
+      row('AlzaBox', esc(m.pickupPointLine) || '—'),
       row('Na jméno', esc(m.recipientName) || '—'),
     ]
   }
@@ -132,8 +132,8 @@ const PAID_NEXT: Record<FulfillmentMail['delivery'], string> = {
   post: 'Do 1–2 pracovních dnů ho pošleme obyčejným psaním (prioritně) a napíšeme ti, až odejde. Česká pošta ho obvykle doručí další pracovní den.',
   post_registered:
     'Do 1–2 pracovních dnů ho pošleme doporučeně (prioritně) a napíšeme ti číslo zásilky pro sledování.',
-  packeta:
-    'Do 1–2 pracovních dnů ho pošleme na výdejní místo Zásilkovny a napíšeme ti číslo zásilky.',
+  alzabox:
+    'Do 1–2 pracovních dnů ho pošleme do vybraného AlzaBoxu a napíšeme ti, až odejde. Kód k vyzvednutí pošle Alza SMS.',
 }
 
 const PAID_PREHEADER: Record<FulfillmentMail['delivery'], string> = {
@@ -141,7 +141,7 @@ const PAID_PREHEADER: Record<FulfillmentMail['delivery'], string> = {
   handover: 'Platba prošla. Do 1–2 pracovních dnů ti napíšeme, že je připravený.',
   post: 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme poštou.',
   post_registered: 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme doporučeně.',
-  packeta: 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme Zásilkovnou.',
+  alzabox: 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme do AlzaBoxu.',
 }
 
 /** E-mail 1: zaplaceno, voucher připravujeme (hned po platbě). */
@@ -185,7 +185,7 @@ const readyParts = (m: FulfillmentMail): Parts => {
   }
 }
 
-/** E-mail 3: odesláno — obyčejné psaní / doporučené psaní / Zásilkovna. */
+/** E-mail 3: odesláno — obyčejné psaní / doporučené psaní / AlzaBox. */
 const shippedParts = (m: FulfillmentMail): Parts => {
   const rows = baseRows(m)
   rows.push(...whereRows(m))
@@ -207,10 +207,8 @@ const shippedParts = (m: FulfillmentMail): Parts => {
       cta: booking,
     }
   }
-  rows.push(
-    row(m.delivery === 'post_registered' ? 'Podací číslo' : 'Číslo zásilky', esc(m.trackingNumber)),
-  )
   if (m.delivery === 'post_registered') {
+    rows.push(row('Podací číslo', esc(m.trackingNumber)))
     return {
       kicker: '✦ &nbsp;NA CESTĚ&nbsp; ✦',
       title: 'Voucher je na cestě',
@@ -222,15 +220,17 @@ const shippedParts = (m: FulfillmentMail): Parts => {
       cta: m.trackingUrl ? button(esc(m.trackingUrl), 'SLEDOVAT ZÁSILKU') : booking,
     }
   }
+  // AlzaBox: číslo zásilky nepovinné, veřejné sledování Alza nemá
+  if (m.trackingNumber) rows.push(row('Číslo zásilky', esc(m.trackingNumber)))
   return {
     kicker: '✦ &nbsp;NA CESTĚ&nbsp; ✦',
     title: 'Voucher je na cestě',
-    preheader: 'Poslali jsme voucher Zásilkovnou — tady je číslo zásilky.',
+    preheader: 'Poslali jsme voucher do AlzaBoxu — kód k vyzvednutí pošle Alza SMS.',
     intro:
-      'Tištěný voucher jsme poslali Zásilkovnou. Až dorazí na výdejní místo, Zásilkovna ti pošle zprávu s kódem k vyzvednutí.',
+      'Tištěný voucher jsme poslali do AlzaBoxu. Až tam dorazí, Alza pošle SMS s kódem k vyzvednutí na telefon z objednávky.',
     rows,
-    after: 'Jak dlouho na tebe zásilka počká, napíše ti Zásilkovna ve zprávě o doručení.',
-    cta: m.trackingUrl ? button(esc(m.trackingUrl), 'SLEDOVAT ZÁSILKU') : '',
+    after: 'Jak dlouho na tebe voucher v boxu počká, napíše Alza ve zprávě o doručení.',
+    cta: booking,
   }
 }
 
