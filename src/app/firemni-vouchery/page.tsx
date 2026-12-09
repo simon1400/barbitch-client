@@ -4,7 +4,7 @@ import { Breadcrumbs } from 'components/Breadcrumbs'
 import { Container } from 'components/Container'
 import { Faq } from 'components/dynamicComponents/Faq'
 import Image from 'components/Image'
-import { LogoTag, VoucherHero } from 'components/vouchers/VoucherHero'
+import { VoucherHero } from 'components/vouchers/VoucherHero'
 import { getContact } from 'fetch/contact'
 import { BRAND, ogImages } from 'lib/seo'
 import { PAPER_FEE, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
@@ -113,23 +113,6 @@ const FAQ = {
 
 const blockTitle = 'text-[28px] leading-[32px] md:text-[34px] md:leading-[35px] font-bold mb-4'
 
-const Preview = ({ src, label }: { src: string; label: string }) => (
-  <figure className={'w-[160px] sm:w-[260px]'}>
-    {/* Tištěný voucher A4 na růžovém papíře (docs/vouchers/print-a4, vzorek). */}
-    <div
-      className={
-        'relative aspect-[595/842] overflow-hidden bg-[#ec4d8c] shadow-[0_20px_40px_rgba(0,0,0,.18)]'
-      }
-    >
-      <Image src={src} alt={''} fill sizes={'260px'} className={'object-cover'} />
-      <LogoTag small />
-    </div>
-    <figcaption className={'mt-3 text-[14px] leading-[20px] font-medium text-[#444]'}>
-      {label}
-    </figcaption>
-  </figure>
-)
-
 const FirmVouchers = async () => {
   const contact = await getContact()
 
@@ -216,16 +199,24 @@ const FirmVouchers = async () => {
               >
                 {`Tištěný voucher je list A4 z pevného růžového papíru, složený na třetiny. Na částku nebo na konkrétní službu, se jménem obdarovaného; do pravého horního rohu doplníme logo vaší firmy. Každý voucher má unikátní kód a platí ${VOUCHER_VALID_MONTHS} měsíců. V PDF posíláme stejný voucher elektronicky.`}
               </p>
-              <div className={'flex flex-wrap gap-6 sm:gap-8'}>
-                <Preview
-                  src={'/assets/vouchers/tisk-castka.webp'}
-                  label={'Tištěný voucher na částku'}
-                />
-                <Preview
-                  src={'/assets/vouchers/tisk-sluzba.webp'}
-                  label={'Tištěný voucher na službu'}
-                />
-              </div>
+              {/* Vizuál od designéra (docs/vouchers/print-a4/mockup). */}
+              <figure className={'max-w-[700px]'}>
+                <div className={'relative aspect-[1400/1129] overflow-hidden'}>
+                  <Image
+                    src={'/assets/vouchers/tisk-voucher-foto.webp'}
+                    alt={'Tištěný voucher Bar.Bitch na 500 Kč, rozložený, vedle růžové obálky'}
+                    fill
+                    sizes={'(max-width: 768px) 100vw, 700px'}
+                  />
+                </div>
+                <figcaption
+                  className={
+                    'mt-3 text-[16px] leading-[22px] sm:text-[19px] sm:leading-[26px] font-bold'
+                  }
+                >
+                  {'Voucher na částku. Na voucheru na službu je místo částky název služby.'}
+                </figcaption>
+              </figure>
             </section>
           </div>
 

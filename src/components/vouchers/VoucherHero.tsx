@@ -4,23 +4,6 @@ import Image from 'components/Image'
 
 const voucherShadow = 'shadow-[0_30px_60px_rgba(0,0,0,.4)]'
 
-/** Štítek „Vaše logo“ v pravém horním rohu náhledu (firemní vouchery). */
-export const LogoTag = ({
-  small = false,
-  className = '',
-}: {
-  small?: boolean
-  className?: string
-}) => (
-  <span
-    className={`absolute top-0 right-0 bg-accent text-white font-bold uppercase tracking-[.1em] ${
-      small ? 'text-[10px] leading-[13px] p-[6px_8px]' : 'text-[11px] leading-[14px] p-[8px_10px]'
-    } ${className}`}
-  >
-    {'Vaše logo'}
-  </span>
-)
-
 /**
  * Hero stránek s vouchery: růžová plocha, fotka v režimu multiply, přechod
  * zleva, vpravo náhledy voucheru. Hlavička webu je na něm bílá (viz
@@ -37,7 +20,7 @@ export const VoucherHero = ({
   title: string
   perex: string
   cta: { text: string; href: string }
-  /** `pair` — dva vouchery přes sebe, `logo` — jeden se štítkem „Vaše logo“. */
+  /** `pair` — dva vouchery přes sebe, `logo` — tištěný voucher s obálkou (firmy). */
   variant: 'pair' | 'logo'
 }) => (
   <section
@@ -74,7 +57,10 @@ export const VoucherHero = ({
       {/* Náhledy voucheru — čistě dekorace, text je v PDF. */}
       <div
         aria-hidden={'true'}
-        className={'absolute top-[92px] right-4 md:top-[110px] md:right-[4%] lg:right-[7%]'}
+        className={`absolute top-[92px] right-4 md:top-[110px] ${
+          // velký vizuál — u pravého okraje, aby nezasahoval do nadpisu
+          variant === 'logo' ? '' : 'md:right-[4%] lg:right-[7%]'
+        }`}
       >
         {variant === 'pair' && (
           <div
@@ -98,29 +84,34 @@ export const VoucherHero = ({
             </picture>
           </div>
         )}
-        <div
-          className={`relative rotate-[6deg] ${voucherShadow} ${
-            variant === 'logo'
-              ? // s331: firmy — tištěný voucher A4 na růžovém papíře
-                'w-[118px] md:w-[300px] lg:w-[330px] aspect-[595/842]'
-              : 'w-[112px] md:w-[210px] lg:w-[230px] aspect-[238/522]'
-          }`}
-        >
-          <Image
-            src={`/assets/vouchers/${variant === 'logo' ? 'tisk-sluzba' : 'v1000'}.webp`}
-            alt={''}
-            fill
-            sizes={
-              variant === 'logo'
-                ? '(max-width: 768px) 118px, 330px'
-                : '(max-width: 768px) 112px, 230px'
+        {variant === 'logo' ? (
+          // s331: firmy — tištěný voucher rozložený a obálka (vizuál od designéra,
+          // vyříznutý z docs/vouchers/print-a4/mockup/designer-voucher-obalka.png,
+          // stín je v obrázku)
+          <div
+            className={
+              'relative w-[190px] md:w-[280px] lg:w-[460px] xl:w-[560px] aspect-[1120/1021]'
             }
-          />
-          {/* na telefonu je voucher malý — menší štítek, ať nezakryje logo salonu */}
-          {variant === 'logo' && (
-            <LogoTag className={'max-md:text-[7px] max-md:leading-[9px] max-md:p-[3px_5px]'} />
-          )}
-        </div>
+          >
+            <Image
+              src={'/assets/vouchers/tisk-voucher-obalka.webp'}
+              alt={''}
+              fill
+              sizes={'(max-width: 768px) 190px, (max-width: 1024px) 280px, 560px'}
+            />
+          </div>
+        ) : (
+          <div
+            className={`relative rotate-[6deg] ${voucherShadow} w-[112px] md:w-[210px] lg:w-[230px] aspect-[238/522]`}
+          >
+            <Image
+              src={'/assets/vouchers/v1000.webp'}
+              alt={''}
+              fill
+              sizes={'(max-width: 768px) 112px, 230px'}
+            />
+          </div>
+        )}
       </div>
 
       <div className={'absolute bottom-0 left-2 right-2 md:left-4 md:right-4 pb-10 md:pb-16'}>
