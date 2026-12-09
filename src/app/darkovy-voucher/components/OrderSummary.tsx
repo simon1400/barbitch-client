@@ -1,12 +1,20 @@
 'use client'
-import type { VoucherDelivery, VoucherItem } from 'lib/vouchers'
+import type { VoucherDelivery, VoucherForm, VoucherItem } from 'lib/vouchers'
 import type { ReactNode } from 'react'
 
 import Alert from 'components/Alert'
-import { DELIVERY_SURCHARGE, formatKc, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
+import { DELIVERY_FEE, formatKc, PAPER_FEE, surchargeOf, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
 import { LoaderCircle } from 'lucide-react'
 
 import { VoucherPreview } from './VoucherPreview'
+
+/** Název dopravy — stejný v souhrnu, ve formuláři a na stránce „Děkujeme“. */
+export const DELIVERY_TITLE: Record<VoucherDelivery, string> = {
+  pickup: 'Osobně v salonu',
+  post: 'Česká pošta – obyčejné psaní',
+  post_registered: 'Česká pošta – doporučené psaní',
+  packeta: 'Zásilkovna',
+}
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className={'flex justify-between gap-4 border-t-[1.5px] border-white/20 pt-4'}>
@@ -15,25 +23,60 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 )
 
-/** „Změnit“ — zpět do katalogu (skupinu na telefonu přepne VoucherOrder). */
-export const ChangeLink = ({ onClick }: { onClick: () => void }) => (
+/** „Změnit“ — zpět ke katalogu (krok 1). */
+export const ChangeLink = ({
+  onClick,
+  label = 'Změnit',
+}: {
+  onClick: () => void
+  label?: string
+}) => (
   <button
     type={'button'}
     onClick={onClick}
     className={
-      'shrink-0 text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] underline underline-offset-4 hover:text-[#fe3a7c] duration-200'
+      'shrink-0 py-3 -my-3 text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] underline underline-offset-4 hover:text-[#fe3a7c] duration-200'
     }
   >
-    {'Změnit'}
+    {label}
   </button>
 )
 
-/** Sticky souhrn objednávky: náhled, voucher, cena a tlačítko platby. */
+/** Tlačítko platby — v souhrnu (od lg) a v liště dole (telefon, tablet). */
+export const PayButton = ({
+  formId,
+  loading,
+  className = '',
+}: {
+  formId: string
+  loading: boolean
+  className?: string
+}) => (
+  <button
+    type={'submit'}
+    form={formId}
+    disabled={loading}
+    className={`bg-[#fe3a7c] hover:bg-primary text-white text-xs uppercase font-bold duration-200 ${
+      loading ? 'cursor-wait' : 'cursor-pointer'
+    } ${className}`}
+  >
+    {loading ? (
+      <LoaderCircle
+        className={'animate-spin w-7 h-7 mx-auto'}
+        aria-label={'Přesměrování na platební bránu'}
+      />
+    ) : (
+      'Zaplatit kartou →'
+    )}
+  </button>
+)
+
+/** Sticky souhrn objednávky: náhled, voucher, tisk a doprava, celkem, platba. */
 export const OrderSummary = ({
   item,
   forName,
-  fromName,
-  delivery = 'email',
+  form,
+  delivery,
   formId,
   loading,
   error,
@@ -41,16 +84,18 @@ export const OrderSummary = ({
 }: {
   item: VoucherItem
   forName: string
-  fromName: string
-  /** s329: tištěný voucher — doplatek zvlášť a v celkové částce */
-  delivery?: VoucherDelivery
+  /** s331: forma a doprava zvlášť — tisk +30, doprava podle tarifu */
+  form: VoucherForm
+  delivery: VoucherDelivery
   formId: string
   loading: boolean
   /** Chyba objednávky (server neotevřel platbu) — text pod tlačítkem. */
   error: string | null
   onChangeVoucher: () => void
 }) => {
-  const surcharge = DELIVERY_SURCHARGE[delivery]
+  const paper = form === 'paper'
+  const total = item.price + surchargeOf(form, delivery)
+  const deliveryFee = DELIVERY_FEE[delivery]
   return (
     <aside aria-label={'Souhrn objednávky'} className={'lg:sticky lg:top-6 self-start'}>
       <div className={'relative overflow-hidden bg-primary'}>
@@ -62,8 +107,6 @@ export const OrderSummary = ({
         >
           {'Pro: '}
           <b>{forName.trim() || 'Anna'}</b>
-          {' · Od: '}
-          <b>{fromName.trim() || 'Petr'}</b>
         </p>
       </div>
 
@@ -88,55 +131,40 @@ export const OrderSummary = ({
         </div>
 
         <div className={'flex flex-col gap-4 text-[14px] leading-[22px]'}>
-          <Row label={'Doručení'}>
-            {delivery === 'email'
-              ? 'E-mailem (PDF), zdarma'
-              : delivery === 'pickup'
-                ? 'Vytištěný, vyzvednutí v salonu'
-                : 'Vytištěný, Zásilkovna'}
-          </Row>
-          {surcharge > 0 && (
+          <Row label={'Voucher'}>{formatKc(item.price)}</Row>
+          {paper ? (
             <>
-              <Row label={'Voucher'}>{formatKc(item.price)}</Row>
-              <Row label={delivery === 'pickup' ? 'Tisk a obálka' : 'Tisk a doprava'}>
-                {`+${formatKc(surcharge)}`}
+              <Row label={'Tisk a obálka'}>{`+${formatKc(PAPER_FEE)}`}</Row>
+              <Row label={DELIVERY_TITLE[delivery]}>
+                {deliveryFee ? `+${formatKc(deliveryFee)}` : 'zdarma'}
               </Row>
             </>
+          ) : (
+            <Row label={'Doručení e-mailem (PDF)'}>{'zdarma'}</Row>
           )}
           <Row label={'Platnost'}>{`${VOUCHER_VALID_MONTHS} měsíců`}</Row>
-          <Row label={'Kód voucheru'}>
-            <span className={'font-mono font-normal'}>{'vygeneruje se po platbě'}</span>
-          </Row>
           <div
             className={
               'flex justify-between items-baseline gap-4 border-t-[1.5px] border-white/20 pt-4'
             }
           >
             <span className={'text-[16px] font-bold'}>{'Celkem'}</span>
-            <span className={'text-[32px] leading-[36px] font-bold'}>
-              {formatKc(item.price + surcharge)}
+            {/* aria-live: po změně formy / dopravy čtečka přečte novou částku */}
+            <span
+              aria-live={'polite'}
+              aria-atomic={'true'}
+              className={'text-[32px] leading-[36px] font-bold whitespace-nowrap'}
+            >
+              {formatKc(total)}
             </span>
           </div>
         </div>
 
-        {error && <Alert state={'error'} title={'Platbu se nepodařilo zahájit.'} text={error} />}
-        <button
-          type={'submit'}
-          form={formId}
-          disabled={loading}
-          className={`h-[57px] w-full bg-[#fe3a7c] hover:bg-primary text-white text-xs uppercase duration-200 ${
-            loading ? 'cursor-wait' : 'cursor-pointer'
-          }`}
-        >
-          {loading ? (
-            <LoaderCircle
-              className={'animate-spin w-7 h-7 mx-auto'}
-              aria-label={'Přesměrování na platební bránu'}
-            />
-          ) : (
-            'Zaplatit kartou →'
-          )}
-        </button>
+        {/* Do lg platí lišta dole (VoucherOrder) — tady tlačítko jen jednou, od lg */}
+        <div className={'max-lg:hidden flex flex-col gap-[18px]'}>
+          {error && <Alert state={'error'} title={'Platbu se nepodařilo zahájit.'} text={error} />}
+          <PayButton formId={formId} loading={loading} className={'h-[57px] w-full'} />
+        </div>
         <p
           className={
             'text-[11px] leading-[14px] font-bold uppercase tracking-[.06em] opacity-60 text-center'

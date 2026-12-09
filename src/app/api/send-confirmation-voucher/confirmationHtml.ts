@@ -45,7 +45,7 @@ export const confirmationHtml = ({
             <tr>
               <td class="px" style="padding:24px 24px 0 24px;text-align:center;">
                 <div style="font-family:Arial,Helvetica,sans-serif;font-size:28px;font-weight:700;line-height:1.3;color:#ffffff;margin:0;">
-                  Gratulujeme, ${safeBuyer}! 🎉
+                  ${safeBuyer ? `Gratulujeme, ${safeBuyer}!` : 'Gratulujeme!'} 🎉
                 </div>
               </td>
             </tr>
@@ -77,11 +77,15 @@ export const confirmationHtml = ({
                   <tr>
                     <td style="padding:16px 18px;">
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                        <tr>
+                        ${
+                          safeBuyer
+                            ? `<tr>
                           <td style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#bdbdbd;padding:6px 0;">
                             <strong style="color:#ffffff;">Objednatel:</strong> ${safeBuyer}
                           </td>
-                        </tr>
+                        </tr>`
+                            : ''
+                        }
                         <tr>
                           <td style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#bdbdbd;padding:6px 0;">
                             <strong style="color:#ffffff;">Pro:</strong> ${safeRecipient}

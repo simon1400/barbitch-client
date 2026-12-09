@@ -48,12 +48,25 @@ export const postFirmInquiry = async (body: FormData): Promise<void> => {
 export interface IVoucherCheckoutBody {
   voucherId: string
   forName: string
-  fromName: string
   email: string
   phone: string
   consent: boolean
-  /** s329: forma voucheru; bez pole = e-mail. Doplatek počítá server. */
-  delivery?: 'email' | 'pickup' | 'packeta'
+  /** s331: forma a doprava zvlášť; u e-mailu bez `delivery`. Doplatek počítá server. */
+  form: 'email' | 'paper'
+  delivery?: 'pickup' | 'post' | 'post_registered' | 'packeta'
+  /** Pošta: adresát a adresa; Zásilkovna: příjemce a výdejní místo z widgetu */
+  recipientName?: string
+  addressStreet?: string
+  addressCity?: string
+  addressZip?: string
+  pickupPoint?: {
+    id: string
+    name: string
+    street: string
+    city: string
+    zip: string
+    country: 'cz'
+  }
 }
 
 export const postVoucherCheckout = async (
@@ -73,7 +86,7 @@ export interface IVoucherCheckoutStatus {
   /** Zamaskovaný e-mail („pe•••@seznam.cz“), jen po zaplacení. */
   email: string | null
   /** s329: tištěný voucher (vyzvednutí / Zásilkovna) — jiný text, PDF e-mailem nepřijde. Starý server pole nemá. */
-  delivery?: 'email' | 'pickup' | 'packeta'
+  delivery?: 'email' | 'pickup' | 'post' | 'post_registered' | 'packeta' | 'handover'
 }
 
 export const getVoucherCheckout = async (token: string): Promise<IVoucherCheckoutStatus> => {

@@ -80,12 +80,12 @@ export async function POST(req: NextRequest) {
     const { email, buyerName, recipientName, voucherId, validUntil, serviceName, attachPdf, sum } =
       await req.json()
 
-    // Validate required fields
-    if (!email || !buyerName || !recipientName || !voucherId || !validUntil) {
+    // Validate required fields. s331: jméno objednatele nepovinné (web ho nesbírá) — pak neutrální pozdrav
+    if (!email || !recipientName || !voucherId || !validUntil) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 })
     }
 
-    const safeBuyer = escapeHtml(buyerName)
+    const safeBuyer = escapeHtml(typeof buyerName === 'string' ? buyerName.trim().slice(0, 60) : '')
     const safeRecipient = escapeHtml(recipientName)
     const safeVoucherId = escapeHtml(voucherId)
     const safeValidUntil = escapeHtml(validUntil)

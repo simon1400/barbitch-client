@@ -706,7 +706,7 @@ export default function ChatWidget() {
           {showTeaser && !isBookingPage && (
             <div
               className={
-                'fixed bottom-[88px] right-6 z-[9998] animate-in slide-in-from-bottom duration-300'
+                'chat-teaser fixed bottom-[88px] right-6 z-[9998] animate-in slide-in-from-bottom duration-300'
               }
             >
               <div
@@ -747,7 +747,7 @@ export default function ChatWidget() {
             type={'button'}
             onClick={handleOpen}
             className={
-              'fixed bottom-6 right-6 z-[9998] w-14 h-14 bg-accent rounded-full shadow-xl flex items-center justify-center text-white hover:bg-primary/90 transition-all hover:scale-110'
+              'chat-fab fixed bottom-6 right-6 z-[9998] w-14 h-14 bg-accent rounded-full shadow-xl flex items-center justify-center text-white hover:bg-primary/90 transition-all hover:scale-110'
             }
             aria-label={'Otevřít chat'}
           >

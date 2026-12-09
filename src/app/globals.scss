@@ -294,3 +294,20 @@ body{
     @apply bg-background text-foreground;
   }
 }
+
+// s331: /darkovy-voucher krok 2 — lišta „Celkem · Zaplatit kartou“ dole (do lg) nesmí zakrýt konec stránky
+// a kulaté tlačítko chatu nesmí ležet na „Zaplatit kartou“ — zvedne se nad lištu
+@media (max-width: 1023px) {
+  html:has(body.has-pay-bar) {
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  body.has-pay-bar {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  body.has-pay-bar .chat-fab {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  body.has-pay-bar .chat-teaser {
+    bottom: calc(156px + env(safe-area-inset-bottom));
+  }
+}

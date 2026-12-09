@@ -1,5 +1,5 @@
-// s329: e-maily tištěného voucheru (docs/vouchers/PAPER_VOUCHER_PROMPT.md §5). Texty = návrh
-// k odsouhlasení majitelem. Kostra jako rozesílky s323: tón „ty“, tmavé pozadí, tlačítko jako obrys
+// s329: e-maily tištěného voucheru (docs/vouchers/PAPER_VOUCHER_PROMPT.md §5; s331 pošta —
+// PAPER_VOUCHER_V2_PROMPT.md §4). Texty = návrh k odsouhlasení majitelem. Kostra jako rozesílky s323: tón „ty“, tmavé pozadí, tlačítko jako obrys
 // (bílá výplň v Apple Mail mizí), skrytý preheader, UTM. PDF voucheru se NIKDY nepřikládá.
 
 export type FulfillmentKind = 'paid' | 'ready' | 'shipped'
@@ -11,13 +11,22 @@ export interface FulfillmentMail {
   voucherId: string
   sum: number
   serviceName: string | null
-  delivery: 'pickup' | 'packeta' | 'handover'
+  delivery: 'pickup' | 'post' | 'post_registered' | 'packeta' | 'handover'
   surcharge: number
+  /** s331: rozpad doplatku */
+  paperFee: number
+  deliveryFee: number
   validUntil: string
   recipientName: string
+  /** s331: adresa pro Českou poštu jedním řádkem */
+  addressLine: string
   pickupPointLine: string
   trackingNumber: string
   trackingUrl: string
+  /** s331: den odeslání (d. m. rrrr) */
+  shippedDate: string
+  /** s331: obyčejné psaní posíláme podruhé */
+  resent: boolean
   salon: { address: string; hours: string; phone: string; mapUrl: string }
 }
 
@@ -40,6 +49,10 @@ export const SUBJECTS: Record<FulfillmentKind, string> = {
   ready: 'Voucher je připravený k vyzvednutí – Bar.Bitch',
   shipped: 'Voucher je na cestě – Bar.Bitch',
 }
+
+/** Předmět podle e-mailu (s331: obyčejné psaní posílané znovu). */
+export const subjectOf = (m: Pick<FulfillmentMail, 'kind' | 'resent'>) =>
+  m.kind === 'shipped' && m.resent ? 'Posíláme voucher znovu – Bar.Bitch' : SUBJECTS[m.kind]
 
 const row = (label: string, value: string, first = false) => `
                   <tr>
@@ -91,29 +104,63 @@ const baseRows = (m: FulfillmentMail) => {
   return rows
 }
 
+const DELIVERY_NAME: Record<FulfillmentMail['delivery'], string> = {
+  pickup: 'Vyzvednutí v salonu',
+  handover: 'Předán v salonu',
+  post: 'Česká pošta, obyčejné psaní',
+  post_registered: 'Česká pošta, doporučené psaní',
+  packeta: 'Zásilkovna',
+}
+
+/** Kam: adresa / výdejní místo (u vyzvednutí nic). */
+const whereRows = (m: FulfillmentMail) => {
+  if (m.delivery === 'packeta') {
+    return [
+      row('Výdejní místo', esc(m.pickupPointLine) || '—'),
+      row('Na jméno', esc(m.recipientName) || '—'),
+    ]
+  }
+  if (m.delivery === 'post' || m.delivery === 'post_registered') {
+    return [row('Adresát', esc(m.recipientName) || '—'), row('Adresa', esc(m.addressLine) || '—')]
+  }
+  return []
+}
+
+const PAID_NEXT: Record<FulfillmentMail['delivery'], string> = {
+  pickup: 'Do 1–2 pracovních dnů ti napíšeme, že je připravený k vyzvednutí v salonu.',
+  handover: 'Do 1–2 pracovních dnů ti napíšeme, že je připravený k vyzvednutí v salonu.',
+  post: 'Do 1–2 pracovních dnů ho pošleme obyčejným psaním (prioritně) a napíšeme ti, až odejde. Česká pošta ho obvykle doručí další pracovní den.',
+  post_registered:
+    'Do 1–2 pracovních dnů ho pošleme doporučeně (prioritně) a napíšeme ti číslo zásilky pro sledování.',
+  packeta:
+    'Do 1–2 pracovních dnů ho pošleme na výdejní místo Zásilkovny a napíšeme ti číslo zásilky.',
+}
+
+const PAID_PREHEADER: Record<FulfillmentMail['delivery'], string> = {
+  pickup: 'Platba prošla. Do 1–2 pracovních dnů ti napíšeme, že je připravený.',
+  handover: 'Platba prošla. Do 1–2 pracovních dnů ti napíšeme, že je připravený.',
+  post: 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme poštou.',
+  post_registered: 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme doporučeně.',
+  packeta: 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme Zásilkovnou.',
+}
+
 /** E-mail 1: zaplaceno, voucher připravujeme (hned po platbě). */
 const paidParts = (m: FulfillmentMail): Parts => {
-  const packeta = m.delivery === 'packeta'
   const rows = baseRows(m)
-  const how = packeta ? 'Zásilkovna' : 'Vyzvednutí v salonu'
-  rows.push(row('Doručení', `${how} (+${kc(m.surcharge)})`))
-  if (packeta) {
-    rows.push(row('Výdejní místo', esc(m.pickupPointLine) || '—'))
-    rows.push(row('Na jméno', esc(m.recipientName) || '—'))
-  }
+  rows.push(row('Doručení', esc(DELIVERY_NAME[m.delivery])))
+  rows.push(...whereRows(m))
+  // s331: rozpad — tisk a obálka / doprava
+  if (m.paperFee) rows.push(row('Tisk a obálka', `+${kc(m.paperFee)}`))
+  if (m.deliveryFee) rows.push(row('Doprava', `+${kc(m.deliveryFee)}`))
+  if (!m.paperFee && m.surcharge) rows.push(row('Tisk a doprava', `+${kc(m.surcharge)}`))
   rows.push(row('Zaplaceno celkem', kc(m.sum + m.surcharge)))
-  const next = packeta
-    ? 'Do 1–2 pracovních dnů ho pošleme na výdejní místo Zásilkovny a napíšeme ti číslo zásilky.'
-    : 'Do 1–2 pracovních dnů ti napíšeme, že je připravený k vyzvednutí v salonu.'
   return {
     kicker: '✦ &nbsp;TIŠTĚNÝ VOUCHER&nbsp; ✦',
     title: m.buyerName
       ? `Díky, ${esc(m.buyerName)}! Voucher připravujeme`
       : 'Díky! Voucher připravujeme',
-    preheader: packeta
-      ? 'Platba prošla. Do 1–2 pracovních dnů voucher pošleme Zásilkovnou.'
-      : 'Platba prošla. Do 1–2 pracovních dnů ti napíšeme, že je připravený.',
-    intro: `Platba proběhla a voucher je platný. Teď ho pro tebe vytiskneme na pevný růžový papír a složíme do obálky.<br><br>${next}`,
+    preheader: PAID_PREHEADER[m.delivery],
+    intro: `Platba proběhla a voucher je platný. Teď ho pro tebe vytiskneme na pevný růžový papír a složíme do obálky.<br><br>${PAID_NEXT[m.delivery]}`,
     rows,
     after:
       'Voucher je platný už teď — kdyby to spěchalo, obdarovaná si může termín rezervovat hned a stačí říct číslo voucheru.',
@@ -138,12 +185,43 @@ const readyParts = (m: FulfillmentMail): Parts => {
   }
 }
 
-/** E-mail 3: odesláno Zásilkovnou (číslo zásilky a sledování). */
+/** E-mail 3: odesláno — obyčejné psaní / doporučené psaní / Zásilkovna. */
 const shippedParts = (m: FulfillmentMail): Parts => {
   const rows = baseRows(m)
-  rows.push(row('Výdejní místo', esc(m.pickupPointLine) || '—'))
-  rows.push(row('Na jméno', esc(m.recipientName) || '—'))
-  rows.push(row('Číslo zásilky', esc(m.trackingNumber)))
+  rows.push(...whereRows(m))
+  if (m.shippedDate) rows.push(row('Odesláno', esc(m.shippedDate)))
+  const booking = button(utm('https://barbitch.cz/book', m.kind), 'REZERVOVAT TERMÍN')
+
+  if (m.delivery === 'post') {
+    return {
+      kicker: m.resent ? '✦ &nbsp;POSÍLÁME ZNOVU&nbsp; ✦' : '✦ &nbsp;NA CESTĚ&nbsp; ✦',
+      title: m.resent ? 'Voucher jsme poslali znovu' : 'Voucher je na cestě',
+      preheader: m.resent
+        ? 'Poslali jsme nový voucher obyčejným psaním — zdarma.'
+        : 'Voucher jsme poslali obyčejným psaním, obvykle dorazí další pracovní den.',
+      intro: m.resent
+        ? 'Původní dopis nedorazil, a tak jsme voucher vytiskli a poslali znovu obyčejným psaním (prioritně) — zdarma. Česká pošta ho obvykle doručí další pracovní den.'
+        : 'Tištěný voucher jsme poslali obyčejným psaním Českou poštou (prioritně). Obvykle dorazí další pracovní den. Obyčejné psaní nemá číslo pro sledování.',
+      rows,
+      after: 'Kdyby do 5 pracovních dnů nedorazil, napiš nám – pošleme ho znovu zdarma.',
+      cta: booking,
+    }
+  }
+  rows.push(
+    row(m.delivery === 'post_registered' ? 'Podací číslo' : 'Číslo zásilky', esc(m.trackingNumber)),
+  )
+  if (m.delivery === 'post_registered') {
+    return {
+      kicker: '✦ &nbsp;NA CESTĚ&nbsp; ✦',
+      title: 'Voucher je na cestě',
+      preheader: 'Voucher jsme poslali doporučeně — tady je číslo zásilky.',
+      intro:
+        'Tištěný voucher jsme poslali doporučeně Českou poštou (prioritně). Doručí ho proti podpisu; když adresát nebude doma, nechá pošta ve schránce výzvu k vyzvednutí na poště.',
+      rows,
+      after: 'Kde zásilka právě je, uvidíš po kliknutí na tlačítko níže (stránka České pošty).',
+      cta: m.trackingUrl ? button(esc(m.trackingUrl), 'SLEDOVAT ZÁSILKU') : booking,
+    }
+  }
   return {
     kicker: '✦ &nbsp;NA CESTĚ&nbsp; ✦',
     title: 'Voucher je na cestě',
@@ -176,7 +254,7 @@ export const fulfillmentHtml = (m: FulfillmentMail): string => {
     <meta name="color-scheme" content="dark light" />
     <meta name="supported-color-schemes" content="dark light" />
     <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
-    <title>${esc(SUBJECTS[m.kind])}</title>
+    <title>${esc(subjectOf(m))}</title>
     <style>
       :root { color-scheme: dark light; supported-color-schemes: dark light; }
       a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }

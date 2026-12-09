@@ -8,7 +8,7 @@ import { clientIp, makeRateLimiter } from 'lib/route-guard'
 import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 
-import { fulfillmentHtml, SUBJECTS } from './fulfillmentHtml'
+import { fulfillmentHtml, subjectOf } from './fulfillmentHtml'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 const limit = makeRateLimiter(30, 60_000)
@@ -31,8 +31,31 @@ const pointLine = (p: unknown) => {
 
 type Body = Record<string, unknown>
 
+const DELIVERIES: FulfillmentMail['delivery'][] = [
+  'pickup',
+  'post',
+  'post_registered',
+  'packeta',
+  'handover',
+]
 const deliveryOf = (v: unknown): FulfillmentMail['delivery'] =>
-  v === 'packeta' ? 'packeta' : v === 'handover' ? 'handover' : 'pickup'
+  DELIVERIES.includes(v as FulfillmentMail['delivery'])
+    ? (v as FulfillmentMail['delivery'])
+    : 'pickup'
+
+/** Adresa pro poštu jedním řádkem. */
+const addressOf = (v: unknown) => {
+  if (!v || typeof v !== 'object') return ''
+  const o = v as Record<string, unknown>
+  return [o.street, [o.zip, o.city].filter(Boolean).join(' ')]
+    .map((x) => String(x ?? '').trim())
+    .filter(Boolean)
+    .join(', ')
+    .slice(0, 200)
+}
+
+/** Sledování jen u Zásilkovny a České pošty. */
+const TRACKING_HOSTS = ['https://tracking.packeta.com/', 'https://www.postaonline.cz/']
 
 const salonOf = (v: unknown): FulfillmentMail['salon'] => {
   const s = (v && typeof v === 'object' ? v : {}) as Body
@@ -58,12 +81,16 @@ const mailInput = (kind: FulfillmentKind, b: Body): FulfillmentMail => {
       typeof b.serviceName === 'string' && b.serviceName ? str(b.serviceName, 200) : null,
     delivery: deliveryOf(b.delivery),
     surcharge: Number(b.surcharge) || 0,
+    paperFee: Number(b.paperFee) || 0,
+    deliveryFee: Number(b.deliveryFee) || 0,
     validUntil: str(b.validUntil, 20),
     recipientName: str(b.recipientName, 80),
+    addressLine: addressOf(b.address),
     pickupPointLine: pointLine(b.pickupPoint),
     trackingNumber: str(b.trackingNumber, 30),
-    // jen odkaz na sledování Zásilkovny
-    trackingUrl: trackingUrl.startsWith('https://tracking.packeta.com/') ? trackingUrl : '',
+    trackingUrl: TRACKING_HOSTS.some((h) => trackingUrl.startsWith(h)) ? trackingUrl : '',
+    shippedDate: str(b.shippedDate, 20),
+    resent: b.resent === true,
     salon: salonOf(b.salon),
   }
 }
@@ -73,7 +100,9 @@ const invalid = (kind: FulfillmentKind, email: string, b: Body): string | null =
   if (!KINDS.includes(kind)) return 'Unknown kind'
   if (!isAsciiEmail(email)) return 'Invalid email'
   if (!b.voucherId) return 'Missing voucherId'
-  if (kind === 'shipped' && !b.trackingNumber) return 'Missing trackingNumber'
+  // s331: obyčejné psaní číslo zásilky nemá
+  if (kind === 'shipped' && b.delivery !== 'post' && !b.trackingNumber)
+    return 'Missing trackingNumber'
   return null
 }
 
@@ -102,7 +131,7 @@ export async function POST(req: NextRequest) {
       from: 'Bar.Bitch <info@barbitch.cz>',
       to: [email],
       bcc: process.env.RESEND_BCC_EMAIL ? [process.env.RESEND_BCC_EMAIL] : undefined,
-      subject: SUBJECTS[kind],
+      subject: subjectOf({ kind, resent: b.resent === true }),
       html: fulfillmentHtml(mailInput(kind, b)),
     })
     if (error) {

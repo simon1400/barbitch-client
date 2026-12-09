@@ -33,6 +33,14 @@ const trackPurchase = (token: string, price: number) => {
   rememberCheckout(token, { ...contact, tracked: true })
 }
 
+/** s331: co napíšeme po zaplacení tištěného voucheru — podle dopravy. */
+const PAPER_NEXT: Record<string, string> = {
+  pickup: ', že je připravený k vyzvednutí v salonu.',
+  post: ', až ho pošleme obyčejným psaním — Česká pošta ho obvykle doručí další pracovní den.',
+  post_registered: ', až ho pošleme doporučeně (i s číslem zásilky pro sledování).',
+  packeta: ', že je na cestě Zásilkovnou (i s číslem zásilky).',
+}
+
 /** s329: zaplacený tištěný voucher — PDF e-mailem nepřijde, voucher připravujeme. */
 const PaperPaid = ({ data }: { data: IVoucherCheckoutStatus }) => {
   return (
@@ -42,13 +50,11 @@ const PaperPaid = ({ data }: { data: IVoucherCheckoutStatus }) => {
       <p className={'text-[#A0A0A0] text-xss mb-1'}>
         {`Zaplaceno ${formatKc(data.price)}. Voucher teď vytiskneme a do 1–2 pracovních dnů vám napíšeme na `}
         <b className={'text-white'}>{data.email}</b>
-        {data.delivery === 'packeta'
-          ? ', že je na cestě Zásilkovnou (i s číslem zásilky).'
-          : ', že je připravený k vyzvednutí v salonu.'}
+        {PAPER_NEXT[data.delivery ?? 'pickup'] ?? PAPER_NEXT.pickup}
       </p>
       <p className={'text-[#A0A0A0] text-xss mb-5'}>
         {
-          'Potvrzení platby už je v e-mailu. Voucher platí hned — termín jde rezervovat i před vyzvednutím.'
+          'Potvrzení platby už je v e-mailu. Voucher platí hned — termín jde rezervovat, ještě než dorazí.'
         }
       </p>
       <Link href={'/book'} className={PRIMARY_BTN}>

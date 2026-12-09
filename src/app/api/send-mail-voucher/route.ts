@@ -7,12 +7,15 @@ import { addMonths, format } from 'date-fns'
 import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 
-import { FOR_NAME_MAX, formatKc, FROM_NAME_MAX, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
+import { FOR_NAME_MAX, formatKc, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
 import { clientIp, makeRateLimiter, sameOrigin } from 'lib/route-guard'
 
 import { htmlTemplate } from './htmlTemplate'
 import { buildVoucherPdf } from './voucherPdf'
 import { voucherRulesHtml } from './voucherRules'
+
+/** Jméno objednatele v e-mailu (s331: web pole „Od koho“ už nemá, tady jen ořez). */
+const FROM_NAME_MAX = 24
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 

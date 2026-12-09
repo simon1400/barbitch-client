@@ -2,7 +2,7 @@ import { getAllPost } from 'fetch/blog'
 import { getBookingPricelist } from 'fetch/bookingPricelist'
 import { getContact, getContactExtras } from 'fetch/contact'
 import { BRAND, SITE_URL } from 'lib/seo'
-import { PICKUP_SURCHARGE, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
+import { DELIVERY_FEE, PACKETA_ENABLED, PAPER_FEE, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
 import { NextResponse } from 'next/server'
 
 /**
@@ -105,12 +105,15 @@ export async function GET() {
     .filter(Boolean)
     .join('\n')
 
+  const packetaFact = PACKETA_ENABLED
+    ? `, Zásilkovna na výdejní místo / Z-BOX (+${DELIVERY_FEE.packeta} Kč)`
+    : ''
   const facts = [
     prices,
     freeCorrection && '- Korekce do 5 dnů od návštěvy zdarma.',
     '- Platba v salonu kartou nebo hotově; vouchery online kartou.',
     extras.howToGetThere?.trim() && `- Jak k nám: ${extras.howToGetThere.trim()}`,
-    `- Dárkové vouchery na službu nebo na částku, PDF e-mailem, nebo vytištěné k vyzvednutí v salonu (+${PICKUP_SURCHARGE} Kč), platí ${VOUCHER_VALID_MONTHS} měsíců. Firemní vouchery od 10 kusů na fakturu.`,
+    `- Dárkové vouchery na službu nebo na částku, platí ${VOUCHER_VALID_MONTHS} měsíců: PDF e-mailem hned po zaplacení zdarma, nebo vytištěné na růžovém papíře v obálce (+${PAPER_FEE} Kč) — osobně v salonu zdarma, Česká pošta obyčejně (+${DELIVERY_FEE.post} Kč, bez sledování; když dopis nedorazí, pošleme znovu zdarma) nebo doporučeně (+${DELIVERY_FEE.post_registered} Kč)${packetaFact}; jen ČR. Firemní vouchery od 10 kusů na fakturu.`,
     '- Provozovatel: Dmytro Pechunka, IČO 17407613.',
   ]
     .filter(Boolean)

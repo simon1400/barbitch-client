@@ -9,6 +9,7 @@ import { getVoucher } from 'fetch/voucher'
 import { getVoucherCatalog } from 'fetch/voucherCatalog'
 import { stripHtml } from 'lib/homeContent'
 import { BRAND, brandTitle, cmsTitle, ogImages } from 'lib/seo'
+import { PACKETA_ENABLED } from 'lib/vouchers'
 import { ProductSchema } from 'schemasOrg/product'
 
 import { FirmBanner } from './components/FirmBanner'
@@ -79,7 +80,9 @@ const Voucher = async () => {
         kicker={'You rock baby!'}
         title={data.title || 'Dárkový voucher'}
         perex={
-          'Na konkrétní službu nebo na částku. Zaplatíte kartou, PDF přijde e-mailem během minuty.'
+          PACKETA_ENABLED
+            ? 'Na konkrétní službu nebo na částku. E-mailem hned po zaplacení, nebo vytištěný na růžovém papíře – osobně, poštou či do Z-BOXu.'
+            : 'Na konkrétní službu nebo na částku. E-mailem hned po zaplacení, nebo vytištěný na růžovém papíře – osobně nebo poštou.'
         }
         cta={{ text: 'Vybrat voucher', href: '#vouchery' }}
       />

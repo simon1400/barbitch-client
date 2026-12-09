@@ -1,41 +1,75 @@
 'use client'
-import type { VoucherDelivery, VoucherItem, VoucherKind } from 'lib/vouchers'
-import type { FormEvent } from 'react'
+import type { IVoucherCheckoutBody } from 'app/book/fetch/engine'
+import type { PacketaPoint } from 'lib/packetaWidget'
+import type { VoucherDelivery, VoucherForm, VoucherItem, VoucherKind } from 'lib/vouchers'
+import type { FormEvent, ReactNode } from 'react'
 
 import { engineErrorCode, postVoucherCheckout } from 'app/book/fetch/engine'
+import Alert from 'components/Alert'
 import { Container } from 'components/Container'
 import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
 import { Input } from 'components/form/Input'
+import { pickPacketaPoint } from 'lib/packetaWidget'
 import { rememberCheckout } from 'lib/voucherCheckout'
 import {
-  DELIVERY_SURCHARGE,
+  DELIVERY_FEE,
   FOR_NAME_MAX,
   formatKc,
-  FROM_NAME_MAX,
+  isPostal,
+  PACKETA_API_KEY,
   PACKETA_ENABLED,
+  PAPER_FEE,
+  surchargeOf,
   VOUCHER_VALID_MONTHS,
 } from 'lib/vouchers'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-import { ChangeLink, OrderSummary } from './OrderSummary'
+import { ChangeLink, DELIVERY_TITLE, OrderSummary, PayButton } from './OrderSummary'
 import { VoucherCatalog } from './VoucherCatalog'
 
+// s331 (PAPER_VOUCHER_V2_PROMPT.md §2): objednávka ve dvou krocích na jedné adrese.
+// Krok 1 = katalog, krok 2 = formulář (katalog schovaný, nahoře „Vybraný voucher · Změnit voucher“).
+// Krok je v URL jako hash `#objednavka` (pushState) — „zpět“ v prohlížeči vrací ke katalogu,
+// adresa pro indexaci ani canonical se nemění. Data formuláře žijí tady → „Změnit“ je neztratí.
+
 const FORM_ID = 'voucher-form'
+const STEP_HASH = '#objednavka'
 const EMAIL_RE = /^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/
 
 interface FormState {
   forName: string
-  fromName: string
   email: string
   phone: string
+  recipientName: string
+  addressStreet: string
+  addressCity: string
+  addressZip: string
 }
 
-type ErrorKey = 'forName' | 'fromName' | 'email' | 'consent'
+/** Pořadí = pořadí v DOM: první chyba dostane fokus. */
+type ErrorKey =
+  | 'forName'
+  | 'email'
+  | 'phone'
+  | 'pickupPoint'
+  | 'recipientName'
+  | 'addressStreet'
+  | 'addressCity'
+  | 'addressZip'
+  | 'consent'
 
-const EMPTY_FORM: FormState = { forName: '', fromName: '', email: '', phone: '' }
+const EMPTY_FORM: FormState = {
+  forName: '',
+  email: '',
+  phone: '',
+  recipientName: '',
+  addressStreet: '',
+  addressCity: '',
+  addressZip: '',
+}
 
-const STEPS = ['Voucher', 'Komu', 'Platba']
+const STEPS = ['Voucher', 'Komu a jak', 'Platba']
 
 const Steps = ({ current }: { current: number }) => (
   <ol className={'flex flex-wrap gap-x-5 gap-y-2 text-[12px] leading-[15px] font-bold uppercase'}>
@@ -52,11 +86,12 @@ const Steps = ({ current }: { current: number }) => (
   </ol>
 )
 
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 const scrollToId = (id: string) => {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   document
     .getElementById(id)
-    ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+    ?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' })
 }
 
 const GroupTitle = ({ children }: { children: string }) => (
@@ -69,81 +104,113 @@ export interface SalonInfo {
   hours: string
 }
 
-const DELIVERY_OPTIONS: { value: VoucherDelivery; label: string; note: string }[] = [
-  { value: 'email', label: 'E-mailem', note: 'PDF hned po zaplacení, zdarma' },
-  {
-    value: 'pickup',
-    label: 'Vytištěný – vyzvednu v salonu',
-    note: 'Na pevném růžovém papíře v obálce, do 1–2 pracovních dnů',
-  },
-  {
-    value: 'packeta',
-    label: 'Vytištěný – Zásilkovna',
-    note: 'Na výdejní místo nebo do Z-BOXu, jen ČR',
-  },
-]
+interface RadioOption<T extends string> {
+  value: T
+  title: string
+  note: string
+  price: string
+}
 
-const DeliveryChoice = ({
+/** Řádky s radiem (varianta A z prototypu). Nativní radia → šipky a Tab fungují. */
+const RadioRows = <T extends string>({
+  name,
+  legend,
+  options,
   value,
   onChange,
-  salon,
+  children,
 }: {
-  value: VoucherDelivery
-  onChange: (v: VoucherDelivery) => void
-  salon: SalonInfo | null
+  name: string
+  legend: string
+  options: RadioOption<T>[]
+  value: T
+  onChange: (v: T) => void
+  /** Pole pod vybranou volbou. */
+  children?: (value: T) => ReactNode
 }) => (
   <fieldset>
-    <legend className={'text-[23px] leading-[28px] font-bold mb-6'}>{'Forma voucheru'}</legend>
+    <legend className={'text-[23px] leading-[28px] font-bold mb-6'}>{legend}</legend>
     <div className={'flex flex-col gap-3'}>
-      {DELIVERY_OPTIONS.filter((o) => o.value !== 'packeta' || PACKETA_ENABLED).map((o) => {
+      {options.map((o) => {
         const checked = value === o.value
-        const surcharge = DELIVERY_SURCHARGE[o.value]
         return (
-          <label
-            key={o.value}
-            className={`flex items-start gap-3 p-[14px_16px] border-[1.5px] cursor-pointer duration-200 ${
-              checked ? 'border-primary bg-[#fff5f8]' : 'border-[#1616154D] hover:border-accent'
-            }`}
-          >
-            <input
-              type={'radio'}
-              name={'delivery'}
-              value={o.value}
-              checked={checked}
-              onChange={() => onChange(o.value)}
-              className={'mt-1 w-4 h-4 accent-[#E71E6E] shrink-0'}
-            />
-            <span className={'flex-1 min-w-0'}>
-              <span className={'flex justify-between gap-3 text-[16px] leading-[22px] font-bold'}>
-                <span>{o.label}</span>
-                <span className={'shrink-0'}>
-                  {surcharge ? `+${formatKc(surcharge)}` : 'zdarma'}
+          <div key={o.value}>
+            <label
+              className={`flex items-start gap-3 p-[14px_16px] border-[1.5px] cursor-pointer duration-200 ${
+                checked ? 'border-primary bg-[#fff5f8]' : 'border-[#1616154D] hover:border-accent'
+              }`}
+            >
+              <input
+                type={'radio'}
+                name={name}
+                value={o.value}
+                checked={checked}
+                onChange={() => onChange(o.value)}
+                className={'mt-1 w-4 h-4 accent-[#E71E6E] shrink-0'}
+              />
+              <span className={'flex-1 min-w-0'}>
+                <span className={'flex justify-between gap-3 text-[16px] leading-[22px] font-bold'}>
+                  <span>{o.title}</span>
+                  <span className={'shrink-0'}>{o.price}</span>
+                </span>
+                <span className={'block text-[14px] leading-[20px] text-[#767676] mt-0.5'}>
+                  {o.note}
                 </span>
               </span>
-              <span className={'block text-[14px] leading-[20px] text-[#767676] mt-0.5'}>
-                {o.note}
-              </span>
-              {checked && o.value === 'pickup' && salon && (salon.address || salon.hours) && (
-                <span className={'block text-[14px] leading-[20px] mt-2'}>
-                  {salon.address && <b>{salon.address}</b>}
-                  {salon.address && salon.hours && ' · '}
-                  {salon.hours}
-                  <span className={'block text-[#767676]'}>
-                    {'Až bude voucher připravený, napíšeme vám e-mail.'}
-                  </span>
-                </span>
-              )}
-            </span>
-          </label>
+            </label>
+            {checked && children?.(o.value)}
+          </div>
         )
       })}
     </div>
   </fieldset>
 )
 
+const Panel = ({ children }: { children: ReactNode }) => (
+  <div className={'mt-3 p-5 bg-[#f6f6f4] flex flex-col gap-[18px]'}>{children}</div>
+)
+
+const NoteText = ({ children }: { children: ReactNode }) => (
+  <p className={'m-0 text-[13px] leading-[19px] font-medium text-[#5c5c5c]'}>{children}</p>
+)
+
+const priceText = (fee: number) => (fee ? `+${formatKc(fee)}` : 'zdarma')
+
+/** Kód chyby ze serveru → pole formuláře. */
+const SERVER_FIELD: Record<string, ErrorKey> = {
+  invalid_forName: 'forName',
+  invalid_email: 'email',
+  invalid_phone: 'phone',
+  invalid_pickupPoint: 'pickupPoint',
+  invalid_recipientName: 'recipientName',
+  invalid_addressStreet: 'addressStreet',
+  invalid_addressCity: 'addressCity',
+  invalid_addressZip: 'addressZip',
+  invalid_consent: 'consent',
+}
+
+/** Text chyby objednávky podle kódu ze serveru. */
+const checkoutErrorText = (code: string) => {
+  if (['invalid_voucherId', 'invalid_delivery', 'invalid_form'].includes(code)) {
+    return 'Tuto objednávku teď nejde dokončit. Obnovte prosím stránku.'
+  }
+  if (code === 'invalid_pickupPoint')
+    return 'Vybrané výdejní místo už není k dispozici, vyberte prosím jiné.'
+  if (SERVER_FIELD[code]) return 'Zkontrolujte prosím označené pole.'
+  if (code === 'too_many')
+    return 'Příliš mnoho objednávek za krátkou dobu. Zkuste to prosím později.'
+  return 'Platební bránu se nepodařilo otevřít. Zkuste to prosím za chvíli nebo nám zavolejte.'
+}
+
+/** Prvek, na který jde fokus u chyby pole. */
+const fieldElement = (key: ErrorKey) =>
+  key === 'pickupPoint'
+    ? document.getElementById('packeta-pick')
+    : document.querySelector<HTMLElement>(`#${FORM_ID} [name="${key}"]`)
+
 /**
- * Katalog voucherů + objednávka. Vybraný voucher sdílí katalog i souhrn;
- * jde nastavit i odkazem `?voucher=<id>` (reklama, banner).
+ * Katalog voucherů + objednávka. Vybraný voucher jde nastavit i odkazem `?voucher=<id>`
+ * (reklama, banner); s `#objednavka` rovnou krok 2 („Zkusit znovu“ po nezdařené platbě).
  */
 export const VoucherOrder = ({
   items,
@@ -153,14 +220,19 @@ export const VoucherOrder = ({
   salon?: SalonInfo | null
 }) => {
   const [selectedId, setSelectedId] = useState(items[0]?.id ?? '')
-  // s329: e-mail (PDF) | tištěný k vyzvednutí | Zásilkovna (etapa B, jen s klíčem widgetu)
-  const [delivery, setDelivery] = useState<VoucherDelivery>('email')
+  const [step, setStep] = useState<'pick' | 'order'>('pick')
+  const [voucherForm, setVoucherForm] = useState<VoucherForm>('email')
+  const [delivery, setDelivery] = useState<VoucherDelivery>('pickup')
+  const [point, setPoint] = useState<PacketaPoint | null>(null)
+  const [pointError, setPointError] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, boolean>>>({})
   const [loading, setLoading] = useState(false)
-  // Text chyby pod tlačítkem; null = bez chyby
+  // Text chyby u tlačítka; null = bez chyby
   const [error, setError] = useState<string | null>(null)
+  // Na telefonu schovat lištu, když je otevřená klávesnice (pole má fokus)
+  const [typing, setTyping] = useState(false)
 
   const selected = useMemo(
     () => items.find((i) => i.id === selectedId) ?? items[0],
@@ -170,44 +242,95 @@ export const VoucherOrder = ({
   // Skupina katalogu na telefonu: výchozí „na částku“ (viz KindSwitch)
   const [tab, setTab] = useState<VoucherKind>('castka')
 
+  const paper = voucherForm === 'paper'
+  const packeta = paper && delivery === 'packeta'
+  const postal = paper && isPostal(delivery)
+
+  /** Krok podle adresy (načtení stránky, „zpět“ / „vpřed“ v prohlížeči, odkaz #vouchery). */
+  const syncFromUrl = useCallback(() => {
+    const params = new URLSearchParams(window.location.search)
+    const item = items.find((i) => i.id === params.get('voucher'))
+    if (item) setSelectedId(item.id)
+    const order = window.location.hash === STEP_HASH && Boolean(item)
+    setStep(order ? 'order' : 'pick')
+    return { order, item }
+  }, [items])
+
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('voucher')
-    const item = fromUrl ? items.find((i) => i.id === fromUrl) : undefined
-    if (item) {
-      setSelectedId(item.id)
-      setTab(item.kind)
+    const { order, item } = syncFromUrl()
+    if (item) setTab(item.kind)
+    if (order) {
+      const timer = window.setTimeout(() => scrollToId('objednavka'), 50)
+      return () => window.clearTimeout(timer)
     }
     // Odkaz přímo na skupinu (např. z textu ve Strapi) musí na telefonu ukázat ji
-    else if (window.location.hash === '#voucher-na-sluzbu') {
+    if (window.location.hash === '#voucher-na-sluzbu') {
       setTab('sluzba')
       // flushSync v efektu nejde — počkat, až se skupina vykreslí
       const timer = window.setTimeout(() => scrollToId('voucher-na-sluzbu'), 50)
       return () => window.clearTimeout(timer)
     }
-  }, [items])
+  }, [syncFromUrl])
 
-  const select = (id: string) => {
-    setSelectedId(id)
-    setError(null)
+  useEffect(() => {
+    const onPop = () => {
+      let order = false
+      flushSync(() => {
+        order = syncFromUrl().order
+      })
+      // kotva z hero / textu (#vouchery, #voucher-na-castku…) — katalog je už vykreslený
+      const id = window.location.hash.slice(1)
+      if (!order && id) scrollToId(id)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [syncFromUrl])
+
+  // Lišta s platbou (do lg) — nahoře nad patičkou nechat místo (třída v globals.scss)
+  useEffect(() => {
+    if (step !== 'order') return
+    document.body.classList.add('has-pay-bar')
+    return () => document.body.classList.remove('has-pay-bar')
+  }, [step])
+
+  /** Krok 2: formulář nahoru, fokus na „Pro koho“. */
+  const openOrder = (id: string) => {
+    flushSync(() => {
+      setSelectedId(id)
+      setStep('order')
+      setError(null)
+    })
     const url = new URL(window.location.href)
     url.searchParams.set('voucher', id)
-    window.history.replaceState(null, '', url)
-    // Na telefonu a tabletu je objednávka daleko pod katalogem — lidé klikali na
-    // voucher, „nic se nestalo“ a odcházeli. Po krátké pauze (ať je vidět
-    // „Vybráno“) sjedeme rovnou k formuláři.
-    if (window.matchMedia('(max-width: 1023px)').matches) {
-      window.setTimeout(() => scrollToId('objednavka'), 200)
-    }
+    url.hash = STEP_HASH
+    window.history.pushState({ voucherStep: 'order' }, '', url)
+    scrollToId('objednavka')
+    document
+      .querySelector<HTMLInputElement>(`#${FORM_ID} [name="forName"]`)
+      ?.focus({ preventScroll: true })
   }
 
-  /** „Změnit“ v souhrnu: zpět ke skupině vybraného voucheru. */
+  /** „Změnit voucher“: zpět ke katalogu (jako „zpět“ v prohlížeči), data formuláře zůstávají. */
   const changeVoucher = () => {
     if (!selected) return
-    flushSync(() => setTab(selected.kind))
-    const phone = window.matchMedia('(max-width: 767px)').matches
-    scrollToId(
-      phone ? 'vouchery' : selected.kind === 'sluzba' ? 'voucher-na-sluzbu' : 'voucher-na-castku',
-    )
+    if ((window.history.state as { voucherStep?: string } | null)?.voucherStep === 'order') {
+      flushSync(() => setTab(selected.kind))
+      window.history.back()
+    } else {
+      const url = new URL(window.location.href)
+      url.hash = ''
+      window.history.replaceState(null, '', url)
+      flushSync(() => {
+        setTab(selected.kind)
+        setStep('pick')
+      })
+    }
+    window.setTimeout(() => {
+      const phone = window.matchMedia('(max-width: 767px)').matches
+      scrollToId(
+        phone ? 'vouchery' : selected.kind === 'sluzba' ? 'voucher-na-sluzbu' : 'voucher-na-castku',
+      )
+    }, 30)
   }
 
   const handleChange = (name: string, value: string) => {
@@ -215,19 +338,65 @@ export const VoucherOrder = ({
     setErrors((prev) => ({ ...prev, [name]: false }))
   }
 
+  const choosePoint = async () => {
+    setPointError(null)
+    try {
+      const picked = await pickPacketaPoint(PACKETA_API_KEY)
+      if (picked) {
+        setPoint(picked)
+        setErrors((prev) => ({ ...prev, pickupPoint: false }))
+      }
+    } catch {
+      setPointError('Mapu Zásilkovny se nepodařilo otevřít. Zkuste to prosím znovu.')
+    }
+  }
+
+  /** Fokus a posun na pole (střed obrazovky — dole je lišta s platbou). */
+  const focusField = (key: ErrorKey) => {
+    const el = fieldElement(key)
+    if (!el) return
+    const target = key === 'consent' ? (el.closest('label') ?? el) : el
+    target.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' })
+    el.focus({ preventScroll: true })
+  }
+
   const validate = () => {
+    const zip = form.addressZip.replace(/\s+/g, '')
     const next: Partial<Record<ErrorKey, boolean>> = {
       forName: form.forName.trim().length < 2,
-      fromName: form.fromName.trim().length < 2,
       email: !EMAIL_RE.test(form.email.trim()),
+      phone: packeta && form.phone.replace(/\D/g, '').length < 9,
+      pickupPoint: packeta && !point,
+      recipientName:
+        (packeta || postal) &&
+        !(form.recipientName.trim().length >= 3 && form.recipientName.trim().includes(' ')),
+      addressStreet:
+        postal && !(form.addressStreet.trim().length >= 3 && /\d/.test(form.addressStreet)),
+      addressCity: postal && form.addressCity.trim().length < 2,
+      addressZip: postal && !/^\d{5}$/.test(zip),
       consent: !consent,
     }
     setErrors(next)
     const firstInvalid = (Object.keys(next) as ErrorKey[]).find((key) => next[key])
-    if (firstInvalid) {
-      document.querySelector<HTMLInputElement>(`[name="${firstInvalid}"]`)?.focus()
-    }
+    if (firstInvalid) focusField(firstInvalid)
     return !firstInvalid
+  }
+
+  /** Doprava do objednávky — jen u tištěného, jen pole vybrané dopravy. */
+  const deliveryBody = (): Partial<IVoucherCheckoutBody> => {
+    if (!paper) return {}
+    if (postal) {
+      return {
+        delivery,
+        recipientName: form.recipientName.trim(),
+        addressStreet: form.addressStreet.trim(),
+        addressCity: form.addressCity.trim(),
+        addressZip: form.addressZip.trim(),
+      }
+    }
+    if (packeta && point)
+      return { delivery, recipientName: form.recipientName.trim(), pickupPoint: point }
+    return { delivery }
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -242,203 +411,464 @@ export const VoucherOrder = ({
 
     try {
       // Cenu, číslo voucheru i platbu v Comgate zakládá server; sem se vrátí jen
-      // adresa platební brány. PDF přijde e-mailem až po potvrzení platby.
+      // adresa platební brány. PDF / e-mail o přípravě přijde až po potvrzení platby.
       const { redirect, token } = await postVoucherCheckout({
         voucherId: selected.id,
         forName: form.forName.trim(),
-        fromName: form.fromName.trim(),
         email,
         phone,
         consent,
-        delivery,
+        form: voucherForm,
+        ...deliveryBody(),
       })
       // Kontakt pro událost Purchase na stránce „Děkujeme“ (v URL nikdy není).
       rememberCheckout(token, { email, phone })
       window.location.assign(redirect)
     } catch (err) {
       const code = engineErrorCode(err)
-      setError(
-        code === 'invalid_voucherId'
-          ? 'Vybraný voucher už není v nabídce. Obnovte prosím stránku.'
-          : code === 'too_many'
-            ? 'Příliš mnoho objednávek za krátkou dobu. Zkuste to prosím později.'
-            : 'Platební bránu se nepodařilo otevřít. Zkuste to prosím za chvíli nebo nám zavolejte.',
-      )
+      const field = SERVER_FIELD[code]
+      if (field) {
+        setErrors((prev) => ({ ...prev, [field]: true }))
+        focusField(field)
+      }
+      setError(checkoutErrorText(code))
       setLoading(false)
     }
   }
 
   if (!selected) return null
 
-  const step = form.forName.trim() && form.fromName.trim() ? 3 : 2
+  const step3 = form.forName.trim() && EMAIL_RE.test(form.email.trim())
+  const total = selected.price + surchargeOf(voucherForm, delivery)
+
+  const formOptions: RadioOption<VoucherForm>[] = [
+    { value: 'email', title: 'E-mailem', note: 'PDF přijde hned po zaplacení', price: 'zdarma' },
+    {
+      value: 'paper',
+      title: 'Vytištěný',
+      note: 'Na pevném růžovém papíře, v obálce',
+      price: `+${formatKc(PAPER_FEE)}`,
+    },
+  ]
+  const deliveryOptions: RadioOption<VoucherDelivery>[] = [
+    {
+      value: 'pickup',
+      title: DELIVERY_TITLE.pickup,
+      note: [salon?.address, 'připravíme do 1–2 pracovních dnů'].filter(Boolean).join(' · '),
+      price: priceText(DELIVERY_FEE.pickup),
+    },
+    {
+      value: 'post',
+      title: DELIVERY_TITLE.post,
+      note: 'Prioritně, obvykle další pracovní den po odeslání · bez sledování',
+      price: priceText(DELIVERY_FEE.post),
+    },
+    {
+      value: 'post_registered',
+      title: DELIVERY_TITLE.post_registered,
+      note: 'Prioritně, se sledováním zásilky a předáním proti podpisu',
+      price: priceText(DELIVERY_FEE.post_registered),
+    },
+    ...(PACKETA_ENABLED
+      ? [
+          {
+            value: 'packeta' as const,
+            title: DELIVERY_TITLE.packeta,
+            note: 'Z-BOX nebo výdejní místo, se sledováním zásilky',
+            price: priceText(DELIVERY_FEE.packeta),
+          },
+        ]
+      : []),
+  ]
+
+  const recipientInput = (label: string) => (
+    <Input
+      variant={'soft'}
+      name={'recipientName'}
+      label={label}
+      placeholder={'Anna Nováková'}
+      value={form.recipientName}
+      handleChange={handleChange}
+      autoComplete={'name'}
+      maxLength={80}
+      required
+      error={errors.recipientName}
+      errorText={'Vyplňte jméno i příjmení'}
+    />
+  )
+
+  const deliveryDetails = (d: VoucherDelivery) => {
+    if (d === 'pickup') {
+      return (
+        <Panel>
+          <div className={'text-[14px] leading-[21px]'}>
+            {salon?.address && <b>{salon.address}</b>}
+            {salon?.address && salon?.hours && ' · '}
+            {salon?.hours}
+            <NoteText>
+              {'Napíšeme vám e-mail, až bude voucher připravený – obvykle do 1–2 pracovních dnů.'}
+            </NoteText>
+          </div>
+        </Panel>
+      )
+    }
+    if (d === 'post' || d === 'post_registered') {
+      return (
+        <Panel>
+          <div className={'grid grid-cols-1 sm:grid-cols-2 gap-[18px_24px]'}>
+            {recipientInput('Jméno a příjmení adresáta')}
+            <Input
+              variant={'soft'}
+              name={'addressStreet'}
+              label={'Ulice a číslo popisné'}
+              placeholder={'Křenová 16'}
+              value={form.addressStreet}
+              handleChange={handleChange}
+              autoComplete={'street-address'}
+              maxLength={120}
+              required
+              error={errors.addressStreet}
+              errorText={'Vyplňte ulici i číslo popisné'}
+            />
+            <Input
+              variant={'soft'}
+              name={'addressCity'}
+              label={'Město'}
+              placeholder={'Brno'}
+              value={form.addressCity}
+              handleChange={handleChange}
+              autoComplete={'address-level2'}
+              maxLength={60}
+              required
+              error={errors.addressCity}
+              errorText={'Vyplňte město'}
+            />
+            <Input
+              variant={'soft'}
+              name={'addressZip'}
+              label={'PSČ'}
+              placeholder={'602 00'}
+              value={form.addressZip}
+              handleChange={handleChange}
+              inputMode={'numeric'}
+              autoComplete={'postal-code'}
+              maxLength={6}
+              required
+              error={errors.addressZip}
+              errorText={'PSČ má 5 číslic'}
+            />
+          </div>
+          <NoteText>
+            {d === 'post_registered'
+              ? 'Posíláme doporučeně po České republice. Číslo zásilky pro sledování vám pošleme e-mailem.'
+              : 'Posíláme obyčejným psaním po České republice, bez sledování zásilky. Kdyby dopis nedorazil, pošleme voucher znovu zdarma.'}
+          </NoteText>
+        </Panel>
+      )
+    }
+    return (
+      <Panel>
+        <div className={'flex flex-col gap-2'}>
+          <span
+            className={`text-[16px] leading-[22px] font-bold ${errors.pickupPoint ? 'text-red-500' : ''}`}
+          >
+            {'Výdejní místo nebo Z-BOX'}
+            <span className={'text-primary'}>{' *'}</span>
+          </span>
+          {point ? (
+            <div
+              className={
+                'flex flex-wrap items-center justify-between gap-[12px_18px] p-[14px_16px] bg-white border-[1.5px] border-accent'
+              }
+            >
+              <span className={'text-[14px] leading-[20px]'}>
+                <b>{point.name}</b>
+                <br />
+                {[point.street, [point.zip, point.city].filter(Boolean).join(' ')]
+                  .filter(Boolean)
+                  .join(', ')}
+              </span>
+              <button
+                id={'packeta-pick'}
+                type={'button'}
+                onClick={choosePoint}
+                className={
+                  'h-12 px-[22px] bg-white border-2 border-accent text-[12px] font-bold uppercase tracking-[.04em]'
+                }
+              >
+                {'Změnit'}
+              </button>
+            </div>
+          ) : (
+            <div className={'flex flex-wrap items-center gap-[12px_18px]'}>
+              <button
+                id={'packeta-pick'}
+                type={'button'}
+                onClick={choosePoint}
+                aria-invalid={errors.pickupPoint || undefined}
+                className={`h-12 px-[22px] bg-white border-2 text-[12px] font-bold uppercase tracking-[.04em] ${
+                  errors.pickupPoint ? 'border-red-500' : 'border-accent'
+                }`}
+              >
+                {'Vybrat na mapě'}
+              </button>
+              <span
+                className={`text-[14px] leading-[20px] ${errors.pickupPoint ? 'text-red-500 font-bold' : 'text-[#5c5c5c]'}`}
+              >
+                {'Povinné – bez vybraného místa nejde objednávku zaplatit.'}
+              </span>
+            </div>
+          )}
+          {pointError && <span className={'text-[13px] font-bold text-red-500'}>{pointError}</span>}
+        </div>
+        <div className={'max-w-[480px]'}>{recipientInput('Jméno a příjmení příjemce')}</div>
+        <NoteText>
+          {'Kód k vyzvednutí pošle Zásilkovna na telefon uvedený výše ve Vašich údajích.'}
+        </NoteText>
+      </Panel>
+    )
+  }
 
   return (
     <>
-      <VoucherCatalog
-        items={items}
-        selectedId={selected.id}
-        onSelect={select}
-        tab={tab}
-        onTab={setTab}
-      />
+      {step === 'pick' && (
+        <VoucherCatalog
+          items={items}
+          selectedId={selected.id}
+          onSelect={openOrder}
+          tab={tab}
+          onTab={setTab}
+        />
+      )}
 
-      <section
-        id={'objednavka'}
-        aria-labelledby={'objednavka-title'}
-        className={'bg-white pt-20 pb-[90px] scroll-mt-6'}
-      >
-        <Container size={'xl'}>
-          <div
-            className={
-              'flex flex-col md:flex-row md:justify-between md:items-end gap-4 border-b-[1.5px] border-[#1616154D] pb-5 mb-10'
-            }
-          >
-            <h2
-              id={'objednavka-title'}
-              className={'text-[28px] leading-[32px] md:text-[34px] md:leading-[35px] font-bold'}
+      {step === 'order' && (
+        <section
+          id={'objednavka'}
+          aria-labelledby={'objednavka-title'}
+          className={'bg-white pt-8 md:pt-12 pb-[90px] scroll-mt-6'}
+        >
+          <Container size={'xl'}>
+            {/* Krok 2: místo katalogu jen vybraný voucher a „Změnit voucher“ (na všech šířkách) */}
+            <div
+              className={
+                'flex flex-wrap items-center justify-between gap-[8px_24px] bg-accent text-white p-[16px_22px] mb-9'
+              }
             >
-              {'Objednávka'}
-            </h2>
-            <Steps current={step} />
-          </div>
+              <div className={'min-w-0'}>
+                <p
+                  className={
+                    'text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] text-[#fe3a7c] mb-1'
+                  }
+                >
+                  {'Vybraný voucher'}
+                </p>
+                <p className={'text-[16px] leading-[22px] font-bold'}>{selected.title}</p>
+                <p className={'text-[14px] leading-[20px] font-medium opacity-70'}>
+                  {/* Částka je už v názvu voucheru na částku — bez dublu */}
+                  {selected.kind === 'sluzba'
+                    ? `${formatKc(selected.price)} · na jednu návštěvu`
+                    : 'Na libovolnou službu z ceníku'}
+                </p>
+              </div>
+              <ChangeLink onClick={changeVoucher} label={'Změnit voucher'} />
+            </div>
 
-          {/* Do lg je souhrn až pod formulářem — nahoře krátce, co je vybráno. */}
-          <div
-            className={
-              'lg:hidden flex items-center justify-between gap-4 bg-accent text-white p-[16px_20px] -mt-4 mb-10'
-            }
-          >
-            <div className={'min-w-0'}>
-              <p
+            <div
+              className={
+                'flex flex-col md:flex-row md:justify-between md:items-end gap-4 border-b-[1.5px] border-[#1616154D] pb-5 mb-10'
+              }
+            >
+              <h2
+                id={'objednavka-title'}
+                className={'text-[28px] leading-[32px] md:text-[34px] md:leading-[35px] font-bold'}
+              >
+                {'Objednávka'}
+              </h2>
+              <Steps current={step3 ? 3 : 2} />
+            </div>
+
+            <div className={'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] gap-12 lg:gap-20'}>
+              <form
+                id={FORM_ID}
+                noValidate
+                onSubmit={handleSubmit}
+                onFocus={(e) =>
+                  setTyping(
+                    e.target instanceof HTMLInputElement &&
+                      e.target.type !== 'radio' &&
+                      e.target.type !== 'checkbox',
+                  )
+                }
+                onBlur={() => setTyping(false)}
+                className={'flex flex-col gap-11'}
+              >
+                <div>
+                  <GroupTitle>{'Komu voucher věnujete'}</GroupTitle>
+                  <div className={'max-w-[480px]'}>
+                    <Input
+                      variant={'soft'}
+                      name={'forName'}
+                      label={'Pro koho'}
+                      placeholder={'Anna'}
+                      value={form.forName}
+                      handleChange={handleChange}
+                      maxLength={FOR_NAME_MAX}
+                      required
+                      error={errors.forName}
+                      errorText={'Vyplňte jméno obdarované'}
+                      hint={`${form.forName.length} / ${FOR_NAME_MAX} znaků — tiskne se na voucher`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <GroupTitle>{'Vaše údaje'}</GroupTitle>
+                  <div className={'grid grid-cols-1 sm:grid-cols-2 gap-[20px_24px]'}>
+                    <Input
+                      variant={'soft'}
+                      type={'email'}
+                      inputMode={'email'}
+                      autoComplete={'email'}
+                      name={'email'}
+                      label={'E-mail'}
+                      placeholder={'vas@email.cz'}
+                      value={form.email}
+                      handleChange={handleChange}
+                      required
+                      error={errors.email}
+                      errorText={'Zadejte platný e-mail'}
+                    />
+                    <Input
+                      variant={'soft'}
+                      type={'tel'}
+                      inputMode={'tel'}
+                      autoComplete={'tel'}
+                      name={'phone'}
+                      label={'Telefon'}
+                      placeholder={'+420'}
+                      value={form.phone}
+                      handleChange={handleChange}
+                      required={packeta}
+                      error={errors.phone}
+                      errorText={'Zadejte telefon (aspoň 9 číslic)'}
+                      hint={
+                        packeta
+                          ? 'U Zásilkovny povinný – přijde na něj kód k vyzvednutí.'
+                          : 'Nepovinný.'
+                      }
+                    />
+                  </div>
+                  <p className={'mt-3 text-[13px] leading-[19px] font-medium text-[#767676]'}>
+                    {paper
+                      ? 'Pošleme sem potvrzení platby a zprávu, až bude voucher připravený nebo odeslaný.'
+                      : 'Na tento e-mail přijde voucher v PDF hned po zaplacení.'}
+                  </p>
+                </div>
+
+                <RadioRows
+                  name={'voucherForm'}
+                  legend={'Forma voucheru'}
+                  options={formOptions}
+                  value={voucherForm}
+                  onChange={(v) => {
+                    setVoucherForm(v)
+                    setError(null)
+                  }}
+                />
+
+                {/* Doprava je v DOM jen u tištěného voucheru; čtečce oznámí změnu aria-live */}
+                <div aria-live={'polite'}>
+                  {paper && (
+                    <RadioRows
+                      name={'delivery'}
+                      legend={'Doprava'}
+                      options={deliveryOptions}
+                      value={delivery}
+                      onChange={(v) => {
+                        setDelivery(v)
+                        setError(null)
+                      }}
+                    >
+                      {deliveryDetails}
+                    </RadioRows>
+                  )}
+                </div>
+
+                <div>
+                  <ConsentCheckbox
+                    variant={'soft'}
+                    name={'consent'}
+                    checked={consent}
+                    error={errors.consent}
+                    textClassName={'text-[14px] leading-[22px]'}
+                    onChange={(value) => {
+                      setConsent(value)
+                      setErrors((prev) => ({ ...prev, consent: false }))
+                    }}
+                  >
+                    {'Souhlasím s '}
+                    <a
+                      href={'/obchodni-podminky'}
+                      target={'_blank'}
+                      className={'underline underline-offset-2 hover:text-primary'}
+                    >
+                      {'obchodními podmínkami'}
+                    </a>
+                    {`. Voucher platí ${VOUCHER_VALID_MONTHS} měsíců od zakoupení.`}
+                  </ConsentCheckbox>
+                  {/* do lg je tlačítko v liště dole — chyba serveru u formuláře */}
+                  {error && (
+                    <div className={'lg:hidden mt-6'}>
+                      <Alert state={'error'} title={'Platbu se nepodařilo zahájit.'} text={error} />
+                    </div>
+                  )}
+                </div>
+              </form>
+
+              <OrderSummary
+                item={selected}
+                forName={form.forName}
+                form={voucherForm}
+                delivery={delivery}
+                formId={FORM_ID}
+                loading={loading}
+                error={error}
+                onChangeVoucher={changeVoucher}
+              />
+            </div>
+          </Container>
+        </section>
+      )}
+
+      {/* Telefon a tablet: lišta s celkovou částkou a platbou (jen krok 2). Pod cookie lištou
+          (z-index nižší), při otevřené klávesnici schovaná. Pevná pozice → žádný posun obsahu. */}
+      {step === 'order' && (
+        <div
+          className={`lg:hidden fixed inset-x-0 bottom-0 z-40 bg-accent text-white border-t-[1.5px] border-white/25 pb-[env(safe-area-inset-bottom)] duration-200 ${
+            typing ? 'translate-y-full' : ''
+          }`}
+        >
+          <div className={'flex items-center justify-between gap-[14px] px-4 py-3'}>
+            <div className={'flex flex-col gap-0.5 min-w-0'}>
+              <span
                 className={
-                  'text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] text-[#fe3a7c] mb-1'
+                  'text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] text-[#c9c9c9]'
                 }
               >
-                {'Vybraný voucher'}
-              </p>
-              <p className={'text-[16px] leading-[22px] font-bold'}>{selected.title}</p>
-              <p className={'text-[14px] leading-[20px] font-medium opacity-70'}>
-                {/* Částka je už v názvu voucheru na částku — bez dublu */}
-                {selected.kind === 'sluzba'
-                  ? formatKc(selected.price)
-                  : 'Na libovolnou službu z ceníku'}
-              </p>
+                {'Celkem'}
+              </span>
+              <span className={'text-[22px] leading-[26px] font-bold whitespace-nowrap'}>
+                {formatKc(total)}
+              </span>
             </div>
-            <ChangeLink onClick={changeVoucher} />
-          </div>
-
-          <div className={'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] gap-12 lg:gap-20'}>
-            <form
-              id={FORM_ID}
-              noValidate
-              onSubmit={handleSubmit}
-              className={'flex flex-col gap-11'}
-            >
-              <div>
-                <GroupTitle>{'Komu voucher věnujete'}</GroupTitle>
-                <div className={'grid grid-cols-1 sm:grid-cols-2 gap-[20px_24px]'}>
-                  <Input
-                    variant={'soft'}
-                    name={'forName'}
-                    label={'Pro koho'}
-                    placeholder={'Anna'}
-                    value={form.forName}
-                    handleChange={handleChange}
-                    maxLength={FOR_NAME_MAX}
-                    required
-                    error={errors.forName}
-                    errorText={'Vyplňte jméno obdarované'}
-                    hint={`${form.forName.length} / ${FOR_NAME_MAX} znaků — tiskne se na voucher`}
-                  />
-                  <Input
-                    variant={'soft'}
-                    name={'fromName'}
-                    label={'Od koho'}
-                    placeholder={'Petr'}
-                    value={form.fromName}
-                    handleChange={handleChange}
-                    maxLength={FROM_NAME_MAX}
-                    autoComplete={'given-name'}
-                    required
-                    error={errors.fromName}
-                    errorText={'Vyplňte, od koho voucher je'}
-                    hint={`${form.fromName.length} / ${FROM_NAME_MAX} znaků`}
-                  />
-                </div>
-              </div>
-
-              <DeliveryChoice value={delivery} onChange={setDelivery} salon={salon} />
-
-              <div>
-                <GroupTitle>{'Vaše údaje'}</GroupTitle>
-                <div className={'grid grid-cols-1 sm:grid-cols-2 gap-[20px_24px] mb-6'}>
-                  <Input
-                    variant={'soft'}
-                    type={'email'}
-                    inputMode={'email'}
-                    autoComplete={'email'}
-                    name={'email'}
-                    label={'E-mail'}
-                    placeholder={
-                      delivery === 'email'
-                        ? 'Na tento e-mail přijde PDF'
-                        : 'Sem napíšeme, až bude voucher připravený'
-                    }
-                    value={form.email}
-                    handleChange={handleChange}
-                    required
-                    error={errors.email}
-                    errorText={'Zadejte platný e-mail'}
-                  />
-                  <Input
-                    variant={'soft'}
-                    type={'tel'}
-                    inputMode={'tel'}
-                    autoComplete={'tel'}
-                    name={'phone'}
-                    label={'Telefon'}
-                    placeholder={'+420'}
-                    value={form.phone}
-                    handleChange={handleChange}
-                  />
-                </div>
-                <ConsentCheckbox
-                  variant={'soft'}
-                  name={'consent'}
-                  checked={consent}
-                  error={errors.consent}
-                  textClassName={'text-[14px] leading-[22px]'}
-                  onChange={(value) => {
-                    setConsent(value)
-                    setErrors((prev) => ({ ...prev, consent: false }))
-                  }}
-                >
-                  {'Souhlasím s '}
-                  <a
-                    href={'/obchodni-podminky'}
-                    target={'_blank'}
-                    className={'underline underline-offset-2 hover:text-primary'}
-                  >
-                    {'obchodními podmínkami'}
-                  </a>
-                  {`. Voucher platí ${VOUCHER_VALID_MONTHS} měsíců od zakoupení.`}
-                </ConsentCheckbox>
-              </div>
-            </form>
-
-            <OrderSummary
-              item={selected}
-              forName={form.forName}
-              fromName={form.fromName}
-              delivery={delivery}
+            <PayButton
               formId={FORM_ID}
               loading={loading}
-              error={error}
-              onChangeVoucher={changeVoucher}
+              className={'shrink-0 h-[52px] px-[22px]'}
             />
           </div>
-        </Container>
-      </section>
+        </div>
+      )}
     </>
   )
 }
