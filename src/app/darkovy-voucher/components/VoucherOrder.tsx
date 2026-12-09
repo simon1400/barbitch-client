@@ -18,7 +18,7 @@ import {
   surchargeOf,
   VOUCHER_VALID_MONTHS,
 } from 'lib/vouchers'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { ChangeLink, DELIVERY_TITLE, OrderSummary, PayButton } from './OrderSummary'
@@ -103,6 +103,57 @@ export interface SalonInfo {
   hours: string
 }
 
+const COLLAPSE_MS = 300
+
+/** Zavolá `fn` po dvou snímcích (prohlížeč mezitím vykreslí výchozí stav); vrací zrušení. */
+const afterTwoFrames = (fn: () => void) => {
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(fn)
+  })
+  return () => cancelAnimationFrame(frame)
+}
+
+/**
+ * Plynulé rozbalení / sbalení bloku (výška přes grid 0fr → 1fr + průhlednost), aby obsah pod ním
+ * neskákal. Při zavírání zůstane poslední obsah do konce animace (`inert` — bez fokusu), pak zmizí
+ * z DOM (pole se stejným `name` v jiné dopravě se tak nepletou). `prefers-reduced-motion` = hned.
+ */
+const Collapse = ({ open, children }: { open: boolean; children: ReactNode }) => {
+  const [mounted, setMounted] = useState(open)
+  const [expanded, setExpanded] = useState(open)
+  const last = useRef<ReactNode>(children)
+  if (open) last.current = children
+
+  useEffect(() => {
+    if (open) setMounted(true)
+    let timer = 0
+    // Otevření až po vykreslení se zavřenou výškou (jinak se přechod nespustí); zavření se stejným
+    // zpožděním — při přepnutí dopravy se starý a nový blok mění současně a obsah pod nimi neposkočí.
+    const cancel = afterTwoFrames(() => {
+      setExpanded(open)
+      if (!open)
+        timer = window.setTimeout(() => setMounted(false), reduceMotion() ? 0 : COLLAPSE_MS)
+    })
+    return () => {
+      cancel()
+      window.clearTimeout(timer)
+    }
+  }, [open])
+
+  if (!mounted) return null
+  return (
+    <div
+      inert={!open || undefined}
+      className={`grid transition-[grid-template-rows,opacity] ease-out motion-reduce:transition-none ${
+        expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+      }`}
+      style={{ transitionDuration: `${COLLAPSE_MS}ms` }}
+    >
+      <div className={'min-h-0 overflow-hidden'}>{open ? children : last.current}</div>
+    </div>
+  )
+}
+
 interface RadioOption<T extends string> {
   value: T
   title: string
@@ -157,7 +208,7 @@ const RadioRows = <T extends string>({
                 </span>
               </span>
             </label>
-            {checked && children?.(o.value)}
+            {children && <Collapse open={checked}>{children(o.value)}</Collapse>}
           </div>
         )
       })}
@@ -734,9 +785,9 @@ export const VoucherOrder = ({
                   }}
                 />
 
-                {/* Doprava je v DOM jen u tištěného voucheru; čtečce oznámí změnu aria-live */}
+                {/* Doprava jen u tištěného voucheru (plynule přes Collapse); čtečce oznámí změnu aria-live */}
                 <div aria-live={'polite'}>
-                  {paper && (
+                  <Collapse open={paper}>
                     <RadioRows
                       name={'delivery'}
                       legend={'Doprava'}
@@ -749,7 +800,7 @@ export const VoucherOrder = ({
                     >
                       {deliveryDetails}
                     </RadioRows>
-                  )}
+                  </Collapse>
                 </div>
 
                 <div>
