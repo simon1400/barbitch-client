@@ -224,8 +224,9 @@ const NoteText = ({ children }: { children: ReactNode }) => (
   <p className={'m-0 text-[13px] leading-[19px] font-medium text-[#5c5c5c]'}>{children}</p>
 )
 
-/** Mapa AlzaBoxů — Alza widget pro cizí weby nemá, zákazník box opíše. */
-const ALZABOX_MAP_URL = 'https://www.alza.cz/alzabox'
+/** Mapa AlzaBoxů (hledání podle názvu nebo PSČ) — Alza widget pro cizí weby nemá,
+ * zákazník box opíše. alza.cz/alzabox mapu schovává v rozbalovacím bloku. */
+const ALZABOX_MAP_URL = 'https://www.alzabox.cz/mapa-alzaboxu'
 
 const priceText = (fee: number) => (fee ? `+${formatKc(fee)}` : 'zdarma')
 
