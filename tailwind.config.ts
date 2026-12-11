@@ -377,6 +377,15 @@ const config: Config = {
           '0%, 100%': { transform: 'rotate(7deg)' },
           '50%': { transform: 'rotate(4deg)' },
         },
+        // Vánoční kampaň (lib/season.ts): mrkající jiskry v hero, koule na ruce.
+        twinkle: {
+          '0%, 100%': { opacity: '.25', transform: 'scale(.7)' },
+          '50%': { opacity: '1', transform: 'scale(1)' },
+        },
+        'season-swing': {
+          '0%, 100%': { transform: 'rotate(-4deg)' },
+          '50%': { transform: 'rotate(4deg)' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -388,6 +397,8 @@ const config: Config = {
         lamp: 'lamp 9s steps(1, end) infinite',
         bulb: 'bulb 4s steps(1, end) infinite',
         swing: 'swing 6s ease-in-out infinite',
+        twinkle: 'twinkle 3.6s ease-in-out infinite',
+        'season-swing': 'season-swing 4s ease-in-out infinite',
       },
     },
   },

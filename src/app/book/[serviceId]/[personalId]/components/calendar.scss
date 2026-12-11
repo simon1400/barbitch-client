@@ -68,6 +68,25 @@
         }
       }
 
+      // Vánoční odznaky — jedlička 22.–23.12, jiskra 29.–31.12 (DatePicker.tsx, lib/season.ts).
+      &.book-calendar-season {
+        position: relative;
+        color: #ff6aa0;
+        font-weight: 700;
+
+        &.react-datepicker__day--selected,
+        &.react-datepicker__day--excluded {
+          color: white;
+        }
+
+        .book-calendar-season__badge {
+          position: absolute;
+          top: -4px;
+          right: -3px;
+          pointer-events: none;
+        }
+      }
+
       &.react-datepicker__day--keyboard-selected {
         background: transparent;
         outline: 0;

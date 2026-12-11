@@ -30,6 +30,7 @@ import {
 } from 'lib/homeContent'
 import { getStrapiImageUrl } from 'lib/image-utils'
 import { jsonLd } from 'lib/jsonLd'
+import { SEASON, seasonPhase } from 'lib/season'
 import { BRAND, brandTitle, cmsTitle } from 'lib/seo'
 import { LocalBusinessSchema } from 'schemasOrg/localBusiness'
 import About from 'sections/About'
@@ -137,6 +138,10 @@ const Home = async () => {
       }
     : null
 
+  // Vánoční kampaň (lib/season.ts) — počítá server, stránka se obnovuje po hodině.
+  const phase = seasonPhase()
+  const season = { snow: !!phase, voucher: !!phase && SEASON.phases[phase].heroVoucher }
+
   const whyItems = content.whyItems?.length ? content.whyItems : DEFAULT_WHY_ITEMS
 
   return (
@@ -165,9 +170,11 @@ const Home = async () => {
             openHours: openHoursShort,
             phone: contact.phone || DEFAULT_PHONE,
           }}
+          season={season}
         />
       )}
       <HandSec
+        ornament={!!phase}
         title={content.servicesTitle?.trim() || DEFAULT_SERVICES_TITLE}
         services={homeServices}
         prices={prices}

@@ -103,10 +103,12 @@ export const Sparkle = ({
   size = 20,
   className = '',
   opacity = 0.9,
+  style,
 }: {
   size?: number
   className?: string
   opacity?: number
+  style?: React.CSSProperties
 }) => (
   <svg
     aria-hidden={'true'}
@@ -114,6 +116,7 @@ export const Sparkle = ({
     height={size}
     viewBox={'0 0 20 20'}
     className={`absolute pointer-events-none ${className}`}
+    style={style}
   >
     <path
       d={'M10 0 L11.5 8 L20 10 L11.5 12 L10 20 L8.5 12 L0 10 L8.5 8 Z'}

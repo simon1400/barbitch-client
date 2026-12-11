@@ -10,8 +10,11 @@ import Footer from 'components/Footer'
 import GoogleAdsClickId from 'components/GoogleAdsClickId'
 import { Header } from 'components/Header'
 import HiringBar from 'components/HiringBar'
+import SeasonBar from 'components/SeasonBar'
 import { AppProvider } from 'context/AppContext'
+import { getLinkToReserve } from 'fetch/contact'
 import { HideOnRoutes } from 'helpers/HideOnRoutes'
+import { seasonPhase } from 'lib/season'
 import { BRAND, DEFAULT_OG_IMAGE } from 'lib/seo'
 import { Montserrat } from 'next/font/google'
 import Script from 'next/script'
@@ -73,6 +76,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Sezónní lišta (lib/season.ts) má přednost před náborovou — obě najednou ne.
+  // Fázi počítá server; stránky se obnovují jednou za hodinu (ISR).
+  const phase = seasonPhase()
+  const linkToReserve = phase === 'silvestr' ? (await getLinkToReserve()).linkToReserve : '/book'
+
   return (
     <html lang={'cs'}>
       <head>
@@ -104,7 +112,7 @@ export default async function RootLayout({
       </Script>
       <body className={`bg-base antialiased overflow-x-hidden ${montserat.className}`}>
         <HideOnRoutes routes={['/cabinet', '/book', '/thank-you', '/rezervace', '/blocked']}>
-          <HiringBar />
+          {phase ? <SeasonBar phase={phase} linkToReserve={linkToReserve} /> : <HiringBar />}
         </HideOnRoutes>
         <AppProvider>
           <ErrorReporter />

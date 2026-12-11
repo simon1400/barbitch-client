@@ -7,6 +7,34 @@ import { BbLink, SECTION_Y, SectionTitle, Sparkle, WRAP } from './home/ui'
 
 type Slug = keyof typeof HOME_SERVICES
 
+// Vánoční koule zavěšená na špičce nehtu palce (varianta 5B). Vlastní
+// viewBox 0 0 800 920 přes celý obrázek ruky (ten má 230 0 800 920);
+// `hand-crop.svg` se nemění. Houpání ±4° kolem háčku, reduced-motion = stojí.
+const Ornament = () => (
+  <svg
+    viewBox={'0 0 800 920'}
+    aria-hidden
+    className={'absolute inset-0 w-full h-full pointer-events-none'}
+  >
+    <g className={'motion-safe:animate-season-swing [transform-origin:112px_528px]'}>
+      <path d={'M112 528 L112 612'} stroke={'#161615'} strokeWidth={5} strokeLinecap={'round'} />
+      <rect x={96} y={606} width={32} height={24} rx={4} fill={'#161615'} />
+      <circle cx={112} cy={700} r={74} fill={'#161615'} />
+      <path
+        d={'M66 676 A54 54 0 0 1 100 644'}
+        fill={'none'}
+        stroke={'#ff8fb4'}
+        strokeWidth={6}
+        strokeLinecap={'round'}
+      />
+      <path
+        d={'M112 664 L119 692 L148 700 L119 708 L112 736 L105 708 L76 700 L105 692 Z'}
+        fill={'#ffffff'}
+      />
+    </g>
+  </svg>
+)
+
 /**
  * „Co u nás uděláme“ (s286): růžová sekce, uprostřed firemní ruka, kolem tři
  * služby webu. Popis z `service.homeText` (Strapi), cena „od“ z enginu
@@ -16,10 +44,13 @@ const HandSec = ({
   title,
   services,
   prices,
+  ornament = false,
 }: {
   title: string
   services: IHomeService[]
   prices: IServicePrices
+  /** Vánoční koule na nehtu palce (lib/season.ts, varianta 5B) — počítá server. */
+  ornament?: boolean
 }) => {
   const bySlug = new Map(services.map((s) => [s.slug, s]))
   const block = (slug: Slug, className = '') => {
@@ -76,16 +107,25 @@ const HandSec = ({
             {block('manikura', 'order-2 lg:order-none')}
             {block('oboci', 'order-4 lg:order-none')}
           </div>
-          <img
-            src={'/assets/home/hand-crop.svg'}
-            alt={'Ruka s dlouhými nehty, symbol salonu Bar.Bitch'}
-            width={800}
-            height={920}
-            loading={'lazy'}
+          {/* Obal kvůli kouli přes ruku; bez pevné výšky by se v mřížce na desktopu
+              smrskl na 0 (max-w v % u obrázku). */}
+          <div
             className={
-              'order-1 lg:order-none block w-[240px] max-w-[440px] h-auto self-center lg:w-auto lg:max-w-full lg:max-h-[62svh] lg:justify-self-center'
+              'order-1 lg:order-none relative w-[240px] max-w-[440px] self-center lg:w-auto lg:h-[min(62svh,920px)] lg:aspect-[800/920] lg:max-w-full lg:justify-self-center'
             }
-          />
+          >
+            <img
+              src={'/assets/home/hand-crop.svg'}
+              alt={'Ruka s dlouhými nehty, symbol salonu Bar.Bitch'}
+              width={800}
+              height={920}
+              loading={'lazy'}
+              // Desktop: výšku drží obal (62svh), ruka i koule se do něj vejdou
+              // stejně (object-contain = preserveAspectRatio meet u koule).
+              className={'block w-full h-auto lg:h-full lg:object-contain'}
+            />
+            {ornament && <Ornament />}
+          </div>
           <div className={'contents lg:flex lg:flex-col lg:gap-10'}>
             {block('rasy', 'order-3 lg:order-none')}
             <div className={'order-5 lg:order-none'}>
