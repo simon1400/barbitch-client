@@ -8,6 +8,7 @@ import Alert from 'components/Alert'
 import { Container } from 'components/Container'
 import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
 import { Input } from 'components/form/Input'
+import { getBookingAttribution } from 'lib/attribution'
 import { rememberCheckout } from 'lib/voucherCheckout'
 import {
   DELIVERY_FEE,
@@ -460,6 +461,7 @@ export const VoucherOrder = ({
         consent,
         form: voucherForm,
         ...deliveryBody(),
+        attribution: getBookingAttribution(),
       })
       // Kontakt pro událost Purchase na stránce „Děkujeme“ (v URL nikdy není).
       rememberCheckout(token, { email, phone })

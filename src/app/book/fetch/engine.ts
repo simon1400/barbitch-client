@@ -60,6 +60,8 @@ export interface IVoucherCheckoutBody {
   addressCity?: string
   addressZip?: string
   pickupPoint?: { name: string }
+  /** odkud kupující přišel na web (lib/attribution) — „Экономика рекламы“ (s338) */
+  attribution?: BookingAttribution
 }
 
 export const postVoucherCheckout = async (
