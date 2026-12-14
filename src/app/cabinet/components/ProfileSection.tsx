@@ -2,6 +2,7 @@
 
 import type { ICabinetClient } from '../fetch/cabinetApi'
 
+import { MARKETING_OPT_OUT_TEXT } from 'components/form/EmailOptOut'
 import { useState } from 'react'
 
 import { cabinetErrorCode, patchCabinetMe } from '../fetch/cabinetApi'
@@ -20,13 +21,14 @@ interface Props {
   onBack: () => void
 }
 
-// Под-панель «Profil»: jméno/telefon/datum narození/marketing souhlas; e-mail
+// Под-панель «Profil»: jméno/telefon/datum narození/odmítnutí nabídek; e-mail
 // read-only (identity kabinetu — смена = отдельный verify-флоу, не в К2).
 export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
   const [name, setName] = useState(client.name || '')
   const [phone, setPhone] = useState(client.phone || '')
   const [birthday, setBirthday] = useState(client.birthday || '')
-  const [consent, setConsent] = useState(client.marketingConsent)
+  const savedOptOut = Boolean(client.emailOptOut)
+  const [optOut, setOptOut] = useState(savedOptOut)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -35,7 +37,7 @@ export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
     name !== (client.name || '') ||
     phone !== (client.phone || '') ||
     birthday !== (client.birthday || '') ||
-    consent !== client.marketingConsent
+    optOut !== savedOptOut
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,7 +50,8 @@ export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
         name,
         phone,
         birthday: birthday || null,
-        marketingConsent: consent,
+        // jen když se změnilo — uložení telefonu nesmí nic říkat o nabídkách
+        ...(optOut !== savedOptOut ? { emailOptOut: optOut } : {}),
       })
       onSaved(next)
       setSaved(true)
@@ -119,12 +122,12 @@ export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
         <label className={'flex items-start gap-2.5 mb-4 cursor-pointer'}>
           <input
             type={'checkbox'}
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
+            checked={optOut}
+            onChange={(e) => setOptOut(e.target.checked)}
             className={'mt-0.5 accent-primary'}
           />
           <span className={'text-[#A0A0A0] text-xss'}>
-            {'Souhlasím se zasíláním novinek a nabídek e-mailem.'}
+            {`${MARKETING_OPT_OUT_TEXT} Potvrzení a připomenutí rezervací chodí dál.`}
           </span>
         </label>
         {error && <p className={'text-[#E71E6E] text-xss mb-3'}>{error}</p>}

@@ -54,6 +54,14 @@ const ReservationLoading = () => {
               <span className={'h-2 bg-[#3C3C3C] rounded w-3/4 block'} />
             </div>
           </div>
+          {/* Nepřeji si nabídky (s340) */}
+          <div className={'flex gap-3 items-start py-2.5'}>
+            <span className={'w-4 h-4 bg-[#3C3C3C] rounded shrink-0 block mt-0.5'} />
+            <div className={'flex-1'}>
+              <span className={'h-2 bg-[#3C3C3C] rounded w-full block mb-1'} />
+              <span className={'h-2 bg-[#3C3C3C] rounded w-1/2 block'} />
+            </div>
+          </div>
         </div>
       </div>
 

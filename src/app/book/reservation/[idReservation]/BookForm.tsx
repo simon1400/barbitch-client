@@ -1,6 +1,7 @@
 'use client'
 import Button from 'components/Button'
 import { Container } from 'components/Container'
+import { marketingChoice } from 'components/form/EmailOptOut'
 import { sendGoogleAdsConversion } from 'fetch/googleAds'
 import { sendCAPIEvent } from 'fetch/pixel'
 import { getBookingAttribution } from 'lib/attribution'
@@ -20,6 +21,8 @@ export interface IUserData {
   checkComent: boolean
   comment: string
   gdprConsent: boolean
+  /** s340: „Nepřeji si dostávat nabídky“ — nepovinné */
+  marketingOptOut: boolean
 }
 
 export interface IErrorUserData {
@@ -50,6 +53,7 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
     checkComent: false,
     comment: '',
     gdprConsent: false,
+    marketingOptOut: false,
   })
 
   const [errorData, setErrorData] = useState<IErrorUserData>({
@@ -78,6 +82,8 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
           name: prev.name || me.name || '',
           phone: prev.phone || me.phone || '',
           email: prev.email || me.email || '',
+          // už odhlášená vidí svou volbu (zrušit ji lze v kabinetu)
+          marketingOptOut: prev.marketingOptOut || Boolean(me.emailOptOut),
         }))
         setAccountName(me.name || null)
       })
@@ -143,6 +149,7 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
         email: userData.email,
         customerComment: userData.comment,
         attribution: getBookingAttribution(),
+        marketing: marketingChoice(userData.marketingOptOut),
       })
 
       // Данные брони для /thank-you (бейдж времени + предложения дозаписи по cancelToken).

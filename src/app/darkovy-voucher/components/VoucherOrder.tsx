@@ -7,6 +7,7 @@ import { engineErrorCode, postVoucherCheckout } from 'app/book/fetch/engine'
 import Alert from 'components/Alert'
 import { Container } from 'components/Container'
 import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
+import { marketingChoice, MarketingOptOut } from 'components/form/EmailOptOut'
 import { Input } from 'components/form/Input'
 import { getBookingAttribution } from 'lib/attribution'
 import { rememberCheckout } from 'lib/voucherCheckout'
@@ -276,6 +277,8 @@ export const VoucherOrder = ({
   const [delivery, setDelivery] = useState<VoucherDelivery>('pickup')
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [consent, setConsent] = useState(false)
+  // s340: „Nepřeji si dostávat nabídky“ — nepovinné, vždy začíná nezaškrtnuté
+  const [optOut, setOptOut] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, boolean>>>({})
   const [loading, setLoading] = useState(false)
   // Text chyby u tlačítka; null = bez chyby
@@ -462,6 +465,7 @@ export const VoucherOrder = ({
         form: voucherForm,
         ...deliveryBody(),
         attribution: getBookingAttribution(),
+        marketing: marketingChoice(optOut),
       })
       // Kontakt pro událost Purchase na stránce „Děkujeme“ (v URL nikdy není).
       rememberCheckout(token, { email, phone })
@@ -828,6 +832,14 @@ export const VoucherOrder = ({
                     </a>
                     {`. Voucher platí ${VOUCHER_VALID_MONTHS} měsíců od zakoupení.`}
                   </ConsentCheckbox>
+                  <div className={'mt-3'}>
+                    <MarketingOptOut
+                      variant={'soft'}
+                      textClassName={'text-[14px] leading-[22px]'}
+                      checked={optOut}
+                      onChange={setOptOut}
+                    />
+                  </div>
                   {/* do lg je tlačítko v liště dole — chyba serveru u formuláře */}
                   {error && (
                     <div className={'lg:hidden mt-6'}>

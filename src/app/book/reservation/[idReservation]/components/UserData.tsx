@@ -3,6 +3,7 @@
 import type { IErrorUserData, IUserData } from '../BookForm'
 
 import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
+import { MarketingOptOut } from 'components/form/EmailOptOut'
 import { bookingTextareaCls } from 'components/form/fieldStyles'
 
 import { Switch } from '@/components/ui/switch'
@@ -84,6 +85,10 @@ export const UserData = ({
           </a>
           {'.'}
         </ConsentCheckbox>
+        <MarketingOptOut
+          checked={userData.marketingOptOut}
+          onChange={(value) => handleChange('marketingOptOut', value)}
+        />
       </form>
     </div>
   )

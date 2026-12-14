@@ -53,7 +53,8 @@ export interface ICabinetClient {
   phone: string | null
   email: string | null
   birthday: string | null
-  marketingConsent: boolean
+  /** s340: true = nabídky, připomenutí ani žádosti o recenzi nechodí; starý server ho nepošle */
+  emailOptOut?: boolean
   emailVerifiedAt: string | null
 }
 
@@ -176,7 +177,7 @@ export const patchCabinetMe = async (patch: {
   name?: string
   phone?: string
   birthday?: string | null
-  marketingConsent?: boolean
+  emailOptOut?: boolean
 }): Promise<ICabinetClient> => {
   const res = await Cabinet.patch('/api/cabinet/me', patch)
   return res.data

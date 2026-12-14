@@ -1,4 +1,5 @@
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
+import type { MarketingChoice } from 'components/form/EmailOptOut'
 import type { BookingAttribution } from 'lib/attribution'
 
 import axios from 'axios'
@@ -62,6 +63,8 @@ export interface IVoucherCheckoutBody {
   pickupPoint?: { name: string }
   /** odkud kupující přišel na web (lib/attribution) — „Экономика рекламы“ (s338) */
   attribution?: BookingAttribution
+  /** „Nepřeji si dostávat nabídky“ + verze textu, který viděl(a) (s340) */
+  marketing?: MarketingChoice
 }
 
 export const postVoucherCheckout = async (
@@ -347,6 +350,8 @@ export const createEngineBooking = async (body: {
   customerComment?: string
   /** откуда клиент пришёл на сайт (lib/attribution, s200) */
   attribution?: BookingAttribution
+  /** „Nepřeji si dostávat nabídky“ + verze textu, který viděla (s340) */
+  marketing?: MarketingChoice
 }): Promise<IEngineBookingResult> => {
   const res = await Engine.post('/api/engine/bookings', body)
   return res.data
