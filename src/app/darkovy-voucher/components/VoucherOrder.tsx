@@ -831,6 +831,7 @@ export const VoucherOrder = ({
                       {'obchodními podmínkami'}
                     </a>
                     {`. Voucher platí ${VOUCHER_VALID_MONTHS} měsíců od zakoupení.`}
+                    <span className={'text-primary'}>{' *'}</span>
                   </ConsentCheckbox>
                   <div className={'mt-3'}>
                     <MarketingOptOut
