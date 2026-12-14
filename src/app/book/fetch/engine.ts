@@ -305,6 +305,32 @@ export interface IEngineHold {
   services: IEngineHoldService[]
 }
 
+const HOLD_KEY = 'bb_hold_key'
+let memoryHoldKey = ''
+
+/**
+ * Klíč této karty prohlížeče (s341). Server podle něj pozná vlastní předchozí podržení termínu
+ * a pustí ho: klientka se z formuláře vrátila, vybrala jiný čas a dostala „právě obsazen“ —
+ * přitom si ho držela sama.
+ */
+const holdSessionKey = (): string => {
+  const fresh = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+      b.toString(16).padStart(2, '0'),
+    ).join('')
+  try {
+    const saved = sessionStorage.getItem(HOLD_KEY)
+    if (saved) return saved
+    const key = fresh()
+    sessionStorage.setItem(HOLD_KEY, key)
+    return key
+  } catch {
+    // soukromý režim bez úložiště — klíč platí do obnovení stránky
+    memoryHoldKey ||= fresh()
+    return memoryHoldKey
+  }
+}
+
 export const createEngineHold = async (body: {
   service: string
   selection: ISelection
@@ -319,6 +345,7 @@ export const createEngineHold = async (body: {
     employee: body.employee,
     date: body.date,
     time: body.time,
+    sessionKey: holdSessionKey(),
   })
   return res.data
 }

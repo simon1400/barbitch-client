@@ -2,7 +2,7 @@
 import type { Metadata } from 'next'
 import type { ISelection } from '../../fetch/engine'
 
-import { addDays, addMonths, endOfMonth, format } from 'date-fns'
+import { addMonths, endOfMonth, format } from 'date-fns'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
@@ -78,15 +78,7 @@ async function BookCalendarContent({
     )
   }
 
-  // Движок отдаёт только дни СО слотами → для DatePicker собираем «серые» даты
-  // (все даты окна без свободных слотов).
-  const datesWithSlots = new Set(days.map((d) => d.date))
-  const executeDateStrings: string[] = []
-  for (let d = new Date(); format(d, 'yyyy-MM-dd') <= to; d = addDays(d, 1)) {
-    const key = format(d, 'yyyy-MM-dd')
-    if (!datesWithSlots.has(key)) executeDateStrings.push(key)
-  }
-
+  // Движок отдаёт только дни СО слотами, по порядку дат.
   const filteredData = days.map((day) => ({
     date: day.date,
     slots: day.slots.map((s) => ({ time: s.time })),
@@ -95,7 +87,6 @@ async function BookCalendarContent({
   return (
     <BookCalendarClient
       initialData={{
-        executeDateStrings,
         filteredData,
         selection,
       }}

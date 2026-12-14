@@ -5,8 +5,10 @@ import { marketingChoice } from 'components/form/EmailOptOut'
 import { sendGoogleAdsConversion } from 'fetch/googleAds'
 import { sendCAPIEvent } from 'fetch/pixel'
 import { getBookingAttribution } from 'lib/attribution'
+import { revealElement } from 'lib/revealElement'
+import { LoaderCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { getCabinetJwt, getCabinetMe } from '../../../cabinet/fetch/cabinetApi'
 import { useBookReservation } from '../../components/BookReservationContext'
@@ -64,6 +66,20 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
   })
 
   const [submitError, setSubmitError] = useState<string>('')
+  const errorRef = useRef<HTMLDivElement>(null)
+  // Odesílá se (do otevření „Děkujeme“). Ref — dvě rychlá klepnutí přijdou dřív, než se
+  // stav propíše; dřív každé poslalo vlastní požadavek na rezervaci (s341).
+  const [sending, setSending] = useState(false)
+  const sendingRef = useRef(false)
+  const setBusy = (value: boolean) => {
+    sendingRef.current = value
+    setSending(value)
+  }
+
+  useEffect(() => {
+    if (submitError) revealElement(errorRef.current)
+  }, [submitError])
+
   // Имя залогиненного клиента — если есть, данные подставлены из профиля кабинета
   const [accountName, setAccountName] = useState<string | null>(null)
 
@@ -121,11 +137,9 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
     console.error('Booking error:', err)
   }
 
-  const handleBook = async (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
-    e.preventDefault()
-
+  const handleBook = async () => {
     // Холд уже истёк — движок бронь не примет, не отправляем.
-    if (isExpired) return
+    if (isExpired || sendingRef.current) return
 
     const errors: Partial<IErrorUserData> = {}
 
@@ -136,9 +150,15 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
 
     if (Object.keys(errors).length) {
       setErrorData((prev) => ({ ...prev, ...errors }))
+      // Ukázat první chybu: pole bývá nad obrazovkou a tlačítko pak vypadalo mrtvé (s341).
+      const first = (['name', 'phone', 'email', 'gdprConsent'] as const).find((key) => errors[key])
+      const field = document.querySelector<HTMLInputElement>(`#booking-form [name="${first}"]`)
+      field?.focus({ preventScroll: true })
+      revealElement(field?.closest('label') ?? field)
       return
     }
 
+    setBusy(true)
     setSubmitError('')
     try {
       // Блэклист проверяет сервер (403 blacklisted) — клиентского чека больше нет.
@@ -182,6 +202,7 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
 
       router.push('/thank-you')
     } catch (err) {
+      setBusy(false)
       onBookingError(err)
     }
   }
@@ -273,20 +294,37 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
         </div>
       </div>
 
-      {submitError && <p className={'text-[#E71E6E] text-xss text-center mb-5'}>{submitError}</p>}
+      {submitError && (
+        <div
+          ref={errorRef}
+          role={'alert'}
+          className={
+            'mb-5 rounded-special-small border border-[#E71E6E] bg-[#E71E6E40] px-3 py-2.5 text-center text-white text-[14px]/[19px]'
+          }
+        >
+          {submitError}
+        </div>
+      )}
 
+      {/* Pruh je jen přechod do tmava — klepnutí vedle tlačítka patří poli pod ním. */}
       <div
-        className={'fixed flex items-center bottom-0 left-0 w-full h-[70px]'}
+        className={
+          'fixed flex items-center bottom-[var(--cookie-bar,0px)] left-0 w-full h-[70px] pointer-events-none'
+        }
         style={{ backgroundImage: 'linear-gradient(180deg, #16161500 0%, #161615 100%)' }}
       >
         <Container size={'sm'} className={'text-center'}>
-          <Button
-            text={'POTVRDIT REZERVACI'}
-            inverse
-            small
-            href={'/thank-you'}
+          <button
+            type={'button'}
             onClick={handleBook}
-          />
+            aria-busy={sending || undefined}
+            className={`pointer-events-auto inline-flex items-center justify-center gap-2 min-h-11 uppercase text-nowrap duration-200 py-3.5 px-6.5 lg:py-3 lg:px-5 text-resXs text-white ${
+              sending ? 'bg-[#5a5a5a] cursor-progress' : 'bg-primary hover:text-accent'
+            }`}
+          >
+            {sending && <LoaderCircle className={'animate-spin w-5 h-5'} aria-hidden />}
+            {sending ? 'ODESÍLÁM…' : 'POTVRDIT REZERVACI'}
+          </button>
         </Container>
       </div>
     </>

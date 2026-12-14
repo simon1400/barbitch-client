@@ -5,6 +5,8 @@
   font-family: inherit;
   border: none;
   border-radius: 0;
+  // Pohodlně na prst (44 px), na nejužších telefonech kolik se vejde do karty.
+  --day: min(44px, calc((100vw - 48px) / 7));
 
   .react-datepicker__month {
     margin: 0;
@@ -12,48 +14,35 @@
     .react-datepicker__day {
       font-size: 14px;
       margin: 0;
-      line-height: 38px;
-      width: 38px;
+      line-height: var(--day);
+      width: var(--day);
       color: white;
       font-weight: 500;
 
       &.react-datepicker__day--outside-month {
-        color: rgba(#A0A0A0, 0.7);
-
-        &.react-datepicker__day--disabled.react-datepicker__day--excluded {
-          color: rgba(#A0A0A0, 0.2);
-        }
+        color: rgba(#a0a0a0, 0.7);
       }
 
       &.react-datepicker__day--today {
         background: #161615;
         border-radius: 4px;
-
-        &.react-datepicker__day--excluded {
-          color: rgba(#A0A0A0, 0.7);
-        }
       }
 
       &.react-datepicker__day--selected {
-        background: #E71E6E;
+        background: #e71e6e;
         color: white;
-        &:hover{
-          background: #E71E6E!important;
-        }
-
-        &.react-datepicker__day--disabled.react-datepicker__day--excluded {
-          color: rgba(white, 0.7);
+        &:hover {
+          background: #e71e6e !important;
         }
       }
 
       // Odznak 🎃 u dne Halloweenu (DatePicker.tsx, lib/halloween.ts).
       &.book-calendar-halloween {
         position: relative;
-        color: #E71E6E;
+        color: #e71e6e;
         font-weight: 700;
 
-        &.react-datepicker__day--selected,
-        &.react-datepicker__day--excluded {
+        &.react-datepicker__day--selected {
           color: white;
         }
 
@@ -64,7 +53,7 @@
           font-size: 16px;
           line-height: 1;
           pointer-events: none;
-          filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+          filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
         }
       }
 
@@ -74,15 +63,14 @@
         color: #ff6aa0;
         font-weight: 700;
 
-        &.react-datepicker__day--selected,
-        &.react-datepicker__day--excluded {
+        &.react-datepicker__day--selected {
           color: white;
         }
 
         .book-calendar-season__badge {
           position: absolute;
-          top: -4px;
-          right: -3px;
+          top: 1px;
+          right: 1px;
           pointer-events: none;
         }
       }
@@ -93,18 +81,27 @@
       }
 
       &.react-datepicker__day--disabled {
-        color: rgba(#A0A0A0, 0.2);
+        color: rgba(#a0a0a0, 0.2);
+      }
 
-        &.react-datepicker__day--excluded {
-          color: rgba(#A0A0A0, 0.7);
+      // Obsazený den (s341): výrazně tlumenější než volný, škrtnutý, odznak také. Jde vybrat —
+      // pod kalendářem je pak „není volno“ a tlačítko na nejbližší volný den.
+      &.book-calendar-full:not(.react-datepicker__day--selected) {
+        color: rgba(#a0a0a0, 0.5);
+        font-weight: 400;
+        text-decoration: line-through;
+
+        .book-calendar-season__badge,
+        .book-calendar-halloween__badge {
+          opacity: 0.35;
         }
       }
     }
 
-    .react-datepicker__day:not([aria-disabled="true"]):hover,
-    .react-datepicker__month-text:not([aria-disabled="true"]):hover,
-    .react-datepicker__quarter-text:not([aria-disabled="true"]):hover,
-    .react-datepicker__year-text:not([aria-disabled="true"]):hover {
+    .react-datepicker__day:not([aria-disabled='true']):hover,
+    .react-datepicker__month-text:not([aria-disabled='true']):hover,
+    .react-datepicker__quarter-text:not([aria-disabled='true']):hover,
+    .react-datepicker__year-text:not([aria-disabled='true']):hover {
       background: #161615;
     }
   }
@@ -120,27 +117,34 @@
       line-height: 17px;
       font-weight: normal;
     }
+  }
 
-    .react-datepicker__day-names {
-      margin-top: 27px;
-      margin-bottom: 0;
+  // V8 knihovny jsou názvy dnů vedle hlavičky, ne v ní — musí sedět nad sloupci (s341).
+  .react-datepicker__day-names {
+    margin-top: 27px;
+    margin-bottom: 0;
 
-      .react-datepicker__day-name {
-        font-size: 12px!important;
-        line-height: 17px!important;
-        width: 38px!important;
-        color: #A0A0A0 !important;
-        -webkit-text-fill-color: #A0A0A0 !important;
-        margin: 0!important;
-      }
+    .react-datepicker__day-name {
+      font-size: 12px;
+      line-height: 17px;
+      width: var(--day);
+      color: #a0a0a0;
+      margin: 0;
     }
   }
 
   .react-datepicker__navigation {
     width: 28px;
     height: 28px;
-    border: 1px solid #3C3C3C;
+    border: 1px solid #3c3c3c;
     border-radius: 4px;
+
+    // klepnout jde 44×44, vzhled zůstává
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -9px;
+    }
 
     .react-datepicker__navigation-icon:before {
       border-width: 2px 2px 0 0;

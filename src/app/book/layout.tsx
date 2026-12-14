@@ -59,7 +59,7 @@ export default async function BookLayout({
   return (
     <>
       <style>{`html, body { background-color: #161615; }`}</style>
-      <main className={'min-h-screen pb-[100px] pt-[112px] dark-tm'}>
+      <main className={'min-h-screen pb-[calc(100px+var(--cookie-bar,0px))] pt-[112px] dark-tm'}>
         <Container size={'sm'}>
           <BookReservationProvider>
             <BookHeader />

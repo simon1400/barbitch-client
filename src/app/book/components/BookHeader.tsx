@@ -2,7 +2,7 @@
 
 import { addMinutes } from 'date-fns'
 import { useParams, usePathname, useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTimer } from 'react-timer-hook'
 
 import { useBookReservation } from './BookReservationContext'
@@ -35,10 +35,34 @@ export const BookHeader = () => {
   // Таймер удержания слота имеет смысл только пока текущая резервация не истекла.
   const showTimer = Boolean(idReservation) && expiredId !== idReservation
 
+  // Krok, na kterém klientka do rezervace vstoupila. Přišla-li rovnou sem (odkaz z reklamy,
+  // e-mailu, nová karta), v historii předchozí krok není: router.back() neudělal nic nebo
+  // odešel z webu (s341). Takový krok se nahradí tím, na který „zpět“ slibuje jít.
+  const entryPath = useRef(pathname)
+
+  const parentHref = () => {
+    if (!params?.personalId) return '/book'
+    const here = new URLSearchParams(window.location.search)
+    const keep = new URLSearchParams()
+    for (const key of ['v', 'm']) {
+      const value = here.get(key)
+      if (value) keep.set(key, value)
+    }
+    const qs = keep.toString()
+    const base = `/book/${params.serviceId}`
+    return qs ? `${base}?${qs}` : base
+  }
+
   const handleBack = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (params?.serviceId || params?.idReservation) {
       e.preventDefault()
-      router.back()
+      if (pathname !== entryPath.current) {
+        router.back()
+        return
+      }
+      const parent = parentHref()
+      entryPath.current = parent.split('?')[0]
+      router.replace(parent)
     }
   }
 
@@ -79,7 +103,7 @@ export const BookHeader = () => {
         <a
           href={'/'}
           onClick={handleBack}
-          className={'flex items-center gap-3 text-[#A0A0A0] text-resXs '}
+          className={'flex items-center gap-3 min-h-11 pr-3 -my-3 text-[#A0A0A0] text-resXs '}
         >
           <img src={'/assets/icons/chevronLeft.svg'} alt={'Chevron left icon'} />
           <span>{backText}</span>

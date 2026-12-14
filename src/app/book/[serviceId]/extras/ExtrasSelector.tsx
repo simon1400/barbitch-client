@@ -3,7 +3,7 @@
 import type { IEngineModifier, IEngineService } from '../../fetch/engine'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 
 import { calcSelectionPricing, selectionToQuery } from '../../fetch/engine'
 
@@ -13,6 +13,7 @@ interface ExtrasSelectorProps {
 
 export const ExtrasSelector = ({ service }: ExtrasSelectorProps) => {
   const router = useRouter()
+  const [loading, startNavigation] = useTransition()
   // 0 = базовый вариант, 1..n = service.variants[i-1]
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [checkedModifiers, setCheckedModifiers] = useState<Set<string>>(new Set())
@@ -292,13 +293,21 @@ export const ExtrasSelector = ({ service }: ExtrasSelectorProps) => {
             >{`${total} Kč`}</span>
           </div>
           <button
-            onClick={() => router.push(`/book/${service.id}${selectionToQuery(selection)}`)}
+            onClick={() => {
+              if (loading) return
+              startNavigation(() =>
+                router.push(`/book/${service.id}${selectionToQuery(selection)}`),
+              )
+            }}
             type={'button'}
-            className={
-              'w-full transition-colors duration-150 text-white font-semibold text-xs1 py-3.5 rounded-special-small bg-[#E71E6E] hover:bg-[#c9195f] active:bg-[#b01555]'
-            }
+            aria-busy={loading || undefined}
+            className={`w-full transition-colors duration-150 text-white font-semibold text-xs1 py-3.5 rounded-special-small ${
+              loading
+                ? 'bg-[#5a5a5a] cursor-progress'
+                : 'bg-[#E71E6E] hover:bg-[#c9195f] active:bg-[#b01555]'
+            }`}
           >
-            {'Pokračovat'}
+            {loading ? 'Načítám…' : 'Pokračovat'}
           </button>
         </div>
       </div>

@@ -6,25 +6,21 @@ import type {
   IEngineManageInfo,
 } from '../../app/book/fetch/engine'
 
-import { addDays, addMonths, endOfMonth, format, parseISO } from 'date-fns'
+import { addMonths, endOfMonth, format, parseISO } from 'date-fns'
 import { cs } from 'date-fns/locale/cs'
+import { revealElement } from 'lib/revealElement'
 import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { CalendarSkeletonInner } from '../../app/book/[serviceId]/[personalId]/components/CalendarSkeleton'
+import EmptyAlert from '../../app/book/[serviceId]/[personalId]/components/EmptyAlert'
+import { nearestFreeDay } from '../../app/book/[serviceId]/[personalId]/components/freeDays'
+import TimePicker from '../../app/book/[serviceId]/[personalId]/components/TimePicker'
 import { engineErrorCode } from '../../app/book/fetch/engine'
 
 const BookDatePicker = dynamic(
   () => import('../../app/book/[serviceId]/[personalId]/components/DatePicker'),
   { ssr: false, loading: () => <CalendarSkeletonInner /> },
-)
-const TimePicker = dynamic(
-  () => import('../../app/book/[serviceId]/[personalId]/components/TimePicker'),
-  { ssr: false },
-)
-const EmptyAlert = dynamic(
-  () => import('../../app/book/[serviceId]/[personalId]/components/EmptyAlert'),
-  { ssr: false },
 )
 
 const RESCHEDULE_ERRORS: Record<string, string> = {
@@ -54,10 +50,15 @@ export const RescheduleCalendar = ({
 }: Props) => {
   const [days, setDays] = useState<IEngineDay[] | null>(null)
   const [loadError, setLoadError] = useState('')
-  const [selected, setSelected] = useState<Date | null>(new Date())
+  const [selected, setSelected] = useState<Date>(() => new Date())
   const [pendingTime, setPendingTime] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+  // под календарём: времена, «není volno» или подтверждение
+  const belowRef = useRef<HTMLDivElement>(null)
+  const dayPicked = useRef(false)
 
   const windowTo = useMemo(() => format(endOfMonth(addMonths(new Date(), 3)), 'yyyy-MM-dd'), [])
 
@@ -67,6 +68,9 @@ export const RescheduleCalendar = ({
     try {
       const availability = await fetchAvailability(format(new Date(), 'yyyy-MM-dd'), windowTo)
       setDays(availability.days)
+      // открываем на первом свободном дне; уже выбранный день не трогаем
+      const first = availability.days[0]
+      if (first && !dayPicked.current) setSelected(parseISO(first.date))
     } catch (err) {
       const code = engineErrorCode(err)
       setLoadError(
@@ -79,20 +83,21 @@ export const RescheduleCalendar = ({
     loadAvailability()
   }, [loadAvailability])
 
-  // DatePicker принимает «серые» даты → все даты окна БЕЗ свободных слотов
-  const excludeDates = useMemo(() => {
-    if (!days) return []
-    const withSlots = new Set(days.map((d) => d.date))
-    const out: Date[] = []
-    for (let d = new Date(); format(d, 'yyyy-MM-dd') <= windowTo; d = addDays(d, 1)) {
-      const key = format(d, 'yyyy-MM-dd')
-      if (!withSlots.has(key)) out.push(parseISO(key))
-    }
-    return out
-  }, [days, windowTo])
+  // «Změnit termín» бывает внизу длинной карточки — показать начало календаря (s341).
+  useEffect(() => revealElement(rootRef.current), [])
+
+  useEffect(() => {
+    if (submitError) revealElement(errorRef.current)
+  }, [submitError])
+
+  useEffect(() => {
+    if (pendingTime) revealElement(belowRef.current)
+  }, [pendingTime])
+
+  const freeDays = useMemo(() => (days ?? []).map((d) => d.date), [days])
 
   const slots = useMemo(() => {
-    if (!days || !selected) return []
+    if (!days) return []
     const key = format(selected, 'yyyy-MM-dd')
     return (days.find((d) => d.date === key)?.slots ?? []).map((s) => ({ time: s.time }))
   }, [days, selected])
@@ -101,11 +106,13 @@ export const RescheduleCalendar = ({
     if (!value) return
     setPendingTime('')
     setSubmitError('')
+    dayPicked.current = true
     setSelected(value)
+    window.setTimeout(() => revealElement(belowRef.current), 50)
   }
 
   const handleConfirm = async () => {
-    if (submitting || !pendingTime || !selected) return
+    if (submitting || !pendingTime) return
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -133,7 +140,7 @@ export const RescheduleCalendar = ({
       <p className={'text-white text-xss mb-4'}>
         {'Přesunout rezervaci na '}
         <strong>
-          {format(selected as Date, 'EEEE d. M. yyyy', { locale: cs })}
+          {format(selected, 'EEEE d. M. yyyy', { locale: cs })}
           {` v ${pendingTime}`}
         </strong>
         {'?'}
@@ -164,30 +171,58 @@ export const RescheduleCalendar = ({
   )
 
   const renderBody = () => {
-    if (loadError) return <p className={'text-[#E71E6E] text-xss text-center py-6'}>{loadError}</p>
+    if (loadError) {
+      return (
+        <div className={'text-center py-6'}>
+          <p className={'text-[#E71E6E] text-xss'}>{loadError}</p>
+          <button
+            type={'button'}
+            onClick={loadAvailability}
+            className={'mt-2 min-h-11 px-4 text-white text-xss underline'}
+          >
+            {'Zkusit znovu'}
+          </button>
+        </div>
+      )
+    }
     if (!days) return <CalendarSkeletonInner />
     return (
       <>
-        <BookDatePicker data={excludeDates} selected={selected as Date} selectDate={selectDate} />
-        {submitError && <p className={'text-[#E71E6E] text-xss text-center pt-3'}>{submitError}</p>}
-        {pendingTime && renderConfirm()}
-        {!pendingTime &&
-          (slots.length ? (
-            <TimePicker slots={slots} handleSelect={setPendingTime} loadingTimepicker={''} />
-          ) : (
-            <EmptyAlert />
-          ))}
+        <BookDatePicker freeDays={freeDays} selected={selected} selectDate={selectDate} />
+        {submitError && (
+          <div
+            ref={errorRef}
+            role={'alert'}
+            className={
+              'mt-4 max-w-[308px] mx-auto rounded-special-small border border-[#E71E6E] bg-[#E71E6E40] px-3 py-2.5 text-center text-white text-[14px]/[19px]'
+            }
+          >
+            {submitError}
+          </div>
+        )}
+        <div ref={belowRef}>
+          {pendingTime && renderConfirm()}
+          {!pendingTime &&
+            (slots.length ? (
+              <TimePicker slots={slots} handleSelect={setPendingTime} loadingTimepicker={''} />
+            ) : (
+              <EmptyAlert
+                nearest={nearestFreeDay(days, format(selected, 'yyyy-MM-dd'))}
+                onPick={selectDate}
+              />
+            ))}
+        </div>
       </>
     )
   }
 
   return (
-    <div className={'bg-[#252523] rounded-special-small px-7.5 py-5'}>
+    <div ref={rootRef} className={'bg-[#252523] rounded-special-small px-4 md:px-7.5 py-5'}>
       <div className={'flex items-center justify-between mb-4'}>
         <button
           type={'button'}
           onClick={onBack}
-          className={'text-[#A0A0A0] text-xss hover:text-white'}
+          className={'min-h-11 pr-4 text-[#A0A0A0] text-xss hover:text-white'}
         >
           {'← Zpět'}
         </button>
