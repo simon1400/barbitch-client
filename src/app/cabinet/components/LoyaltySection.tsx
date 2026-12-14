@@ -64,12 +64,20 @@ const stampCircleCls = (filled: boolean, isMilestone: boolean): string => {
     : 'bg-transparent border-[#3C3C3C] text-[#5a5a5a]'
 }
 
+// Что значит кружок, на который нажали (s341).
+const stampNote = (n: number, loyalty: ICabinetLoyalty, milestone?: ILoyaltyTrackItem): string => {
+  const reward = milestone ? ` — ${milestone.title}` : ''
+  if (loyalty.stamps >= n) return `${n}. nálepka získaná${reward}`
+  return `${n}. nálepka${reward} · zbývá ${fmtKc(Math.max(0, n * 1000 - loyalty.balanceKc))}`
+}
+
 const StampsRow = ({ loyalty }: { loyalty: ICabinetLoyalty }) => {
+  const [picked, setPicked] = useState<number | null>(null)
   const milestones = new Map<number, ILoyaltyTrackItem>()
   for (const item of loyalty.track) {
     milestones.set(Math.round(item.thresholdKc / 1000), item)
   }
-  return (
+  const row = (
     <div className={'flex items-start pb-5 mb-2'}>
       {Array.from({ length: CARD_STAMPS }, (_, i) => {
         const n = i + 1
@@ -85,19 +93,23 @@ const StampsRow = ({ loyalty }: { loyalty: ICabinetLoyalty }) => {
               />
             )}
             <div className={'relative shrink-0'}>
-              <div
+              {/* kroužek je malý, klepnout jde i na popisek slevy pod ním */}
+              <button
+                type={'button'}
+                onClick={() => setPicked(n)}
                 title={milestone?.title}
-                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center text-xss font-bold ${stampCircleCls(
+                aria-label={stampNote(n, loyalty, milestone)}
+                className={`relative after:absolute after:-inset-x-1 after:-top-1.5 after:-bottom-5 w-8 h-8 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center text-xss font-bold ${stampCircleCls(
                   filled,
                   Boolean(milestone),
                 )}`}
               >
                 {n}
-              </div>
+              </button>
               {milestone && (
                 <>
                   <span
-                    className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border flex items-center justify-center text-[9px] leading-none ${
+                    className={`pointer-events-none absolute -top-1 -right-1 w-4 h-4 rounded-full border flex items-center justify-center text-[9px] leading-none ${
                       filled
                         ? 'bg-primary border-[#252523] text-white'
                         : 'bg-[#252523] border-primary/50 text-primary'
@@ -106,7 +118,7 @@ const StampsRow = ({ loyalty }: { loyalty: ICabinetLoyalty }) => {
                     {'✦'}
                   </span>
                   <span
-                    className={`absolute top-full left-1/2 -translate-x-1/2 mt-1.5 whitespace-nowrap text-[10px] leading-none font-semibold ${
+                    className={`pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 whitespace-nowrap text-[10px] leading-none font-semibold ${
                       filled ? 'text-primary' : 'text-[#A0A0A0]'
                     }`}
                   >
@@ -119,6 +131,45 @@ const StampsRow = ({ loyalty }: { loyalty: ICabinetLoyalty }) => {
         )
       })}
     </div>
+  )
+  return (
+    <>
+      {row}
+      {picked !== null && (
+        <p role={'status'} className={'text-white text-xss mb-1.5'}>
+          {stampNote(picked, loyalty, milestones.get(picked))}
+        </p>
+      )}
+    </>
+  )
+}
+
+// Код скидки: нажатие копирует (s341).
+const CopyCode = ({ code }: { code: string }) => {
+  const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied('ok')
+    } catch {
+      setCopied('fail')
+    }
+    window.setTimeout(() => setCopied(''), 2500)
+  }
+  const note = { '': '', ok: '✓ Zkopírováno', fail: 'Kód si prosím opište' }[copied]
+  return (
+    <button
+      type={'button'}
+      onClick={copy}
+      aria-label={`Zkopírovat kód ${code}`}
+      className={'min-h-11 -my-2.5 pr-3 text-left text-[#A0A0A0] text-xss'}
+    >
+      {'Kód '}
+      <span className={'font-mono font-bold text-primary text-xs1 tracking-wider'}>{code}</span>
+      <span role={'status'} className={`ml-2 ${copied === 'ok' ? 'text-[#4ade80]' : ''}`}>
+        {note}
+      </span>
+    </button>
   )
 }
 
@@ -183,14 +234,19 @@ const TrackRow = ({
       )
     }
     if (available) {
-      return (
-        <span
-          className={
-            'bg-[#3a1526] text-primary text-[11px] font-bold rounded-full px-2.5 py-1 whitespace-nowrap'
-          }
+      const cls =
+        'bg-[#3a1526] text-primary text-[11px] font-bold rounded-full px-2.5 py-1 whitespace-nowrap'
+      // есть к какой брони применить → бейдж делает то же, что «Uplatnit na rezervaci»
+      return upcoming.length > 0 && !applying ? (
+        <button
+          type={'button'}
+          onClick={onStartApply}
+          className={`${cls} relative after:absolute after:-inset-x-2 after:-inset-y-3`}
         >
           {'K dispozici'}
-        </span>
+        </button>
+      ) : (
+        <span className={cls}>{'K dispozici'}</span>
       )
     }
     return null
@@ -221,12 +277,7 @@ const TrackRow = ({
           }
         >
           <div className={'flex items-center justify-between gap-3 flex-wrap'}>
-            <span className={'text-[#A0A0A0] text-xss'}>
-              {'Kód '}
-              <span className={'font-mono font-bold text-primary text-xs1 tracking-wider'}>
-                {r?.code}
-              </span>
-            </span>
+            <CopyCode code={r?.code ?? ''} />
             {r?.expiresAt && (
               <span className={'text-[#7a7a7a] text-[11px] whitespace-nowrap'}>
                 {`platí do ${fmtExpiry(r.expiresAt)}`}

@@ -407,6 +407,41 @@ const ActionButtons = ({
   )
 }
 
+// Розовая плашка времени выглядит кнопкой — пока термин можно перенести, она и есть
+// «Změnit termín» (s341). Вид не меняется.
+const TimePlate = ({
+  time,
+  countdownText,
+  onClick,
+}: {
+  time: string
+  countdownText: string | null
+  onClick?: () => void
+}) => {
+  const cls = 'shrink-0 bg-primary rounded-[10px] px-3.5 py-2.5 text-center'
+  const inner = (
+    <>
+      <span className={'block text-white text-resBig leading-none'}>{time}</span>
+      {countdownText && (
+        <span className={'block text-white text-[10px] font-extrabold tracking-wide mt-1'}>
+          {countdownText}
+        </span>
+      )}
+    </>
+  )
+  if (!onClick) return <div className={cls}>{inner}</div>
+  return (
+    <button
+      type={'button'}
+      onClick={onClick}
+      aria-label={`${time} — změnit termín`}
+      className={`${cls} transition-colors hover:bg-[#c9195f] active:bg-[#c9195f]`}
+    >
+      {inner}
+    </button>
+  )
+}
+
 // Hero-карта ближайшего термина: крупная дата, розовая плашка времени + отсчёт
 const HeroCard = ({
   booking: b,
@@ -459,12 +494,11 @@ const HeroCard = ({
           )}
         </div>
         {b.time && (
-          <div className={'shrink-0 bg-primary rounded-[10px] px-3.5 py-2.5 text-center'}>
-            <p className={'text-white text-resBig leading-none'}>{b.time}</p>
-            {cd && (
-              <p className={'text-white text-[10px] font-extrabold tracking-wide mt-1'}>{cd}</p>
-            )}
-          </div>
+          <TimePlate
+            time={b.time}
+            countdownText={cd}
+            onClick={b.canReschedule && !cancelConfirming ? onReschedule : undefined}
+          />
         )}
       </div>
       <DiscountBlock

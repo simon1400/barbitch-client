@@ -47,7 +47,7 @@ export const LoginForm = () => {
         <button
           type={'button'}
           onClick={() => setSent(false)}
-          className={'text-[#A0A0A0] text-xss underline hover:text-white mt-4'}
+          className={'min-h-11 px-4 text-[#A0A0A0] text-xss underline hover:text-white mt-2'}
         >
           {'Poslat znovu'}
         </button>

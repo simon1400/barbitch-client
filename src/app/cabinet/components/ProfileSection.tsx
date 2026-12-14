@@ -32,6 +32,8 @@ export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  // klepnutí na „Uložit“ beze změn — dřív šedé tlačítko, které mlčelo (s341)
+  const [nothing, setNothing] = useState(false)
 
   const dirty =
     name !== (client.name || '') ||
@@ -41,7 +43,12 @@ export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (saving || !dirty) return
+    if (saving) return
+    if (!dirty) {
+      setNothing(true)
+      return
+    }
+    setNothing(false)
     setSaving(true)
     setError('')
     setSaved(false)
@@ -119,7 +126,7 @@ export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
             className={`${inputCls} [color-scheme:dark]`}
           />,
         )}
-        <label className={'flex items-start gap-2.5 mb-4 cursor-pointer'}>
+        <label className={'flex items-start gap-2.5 mb-2 py-2.5 min-h-11 cursor-pointer'}>
           <input
             type={'checkbox'}
             checked={optOut}
@@ -132,12 +139,17 @@ export const ProfileSection = ({ client, onSaved, onBack }: Props) => {
         </label>
         {error && <p className={'text-[#E71E6E] text-xss mb-3'}>{error}</p>}
         {saved && !dirty && <p className={'text-[#4ade80] text-xss mb-3'}>{'✓ Uloženo.'}</p>}
+        {nothing && !saved && !dirty && (
+          <p role={'status'} className={'text-[#A0A0A0] text-xss mb-3'}>
+            {'Údaje jsou beze změny — není co ukládat.'}
+          </p>
+        )}
         <div className={'flex gap-2.5'}>
           <button
             type={'submit'}
-            disabled={saving || !dirty}
+            disabled={saving}
             className={`flex-1 transition-colors duration-150 text-white font-semibold text-xs1 py-3.5 rounded-special-small ${
-              saving || !dirty ? 'bg-[#5a5a5a] cursor-not-allowed' : 'bg-primary hover:bg-[#c9195f]'
+              saving || !dirty ? 'bg-[#5a5a5a]' : 'bg-primary hover:bg-[#c9195f]'
             }`}
           >
             {saving ? 'Ukládám…' : 'Uložit profil'}
