@@ -46,7 +46,7 @@
   >
     <!-- Preheader: текст-превью в списке писем, в самом письме не виден -->
     <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: #161615; opacity: 0">
-      Zaplatíš kartou, PDF máš v e-mailu hned.&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;
+      PDF hned na e-mail, nebo vytištěný v obálce.&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;&#847; &zwnj;&nbsp;
     </div>
     <!-- Шаблон xmas-voucher (s323): обращение на «ty», белая прямоугольная кнопка, акцент #ff6aa0 на чёрном -->
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background: #e71e6e">
@@ -91,8 +91,107 @@
             <tr>
               <td class="px" style="padding: 16px 40px 8px 40px; text-align: center">
                 <div style="font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 25px; color: #e6e6e6">
-                  Voucher na konkrétní službu, nebo na částku. Zaplatíš kartou, Apple&nbsp;Pay nebo Google&nbsp;Pay a PDF ti přijde na e-mail během minuty, takže to stihneš i na poslední chvíli.
+                  Voucher na konkrétní službu, nebo na částku. Pošleme ti ho hned na e&#8209;mail, nebo ho vytiskneme a vložíme do obálky. Zaplatíš online kartou, Apple&nbsp;Pay nebo Google&nbsp;Pay.
                 </div>
+              </td>
+            </tr>
+            <!-- Кнопка-контур: белая рамка, белый текст, без заливки.
+                 s323: белая заливка с чёрным текстом в Apple Mail (Mac, iPhone)
+                 пропадала — фон он выкидывает, текст оставляет тёмным. -->
+            <tr>
+              <td style="padding: 20px 40px 12px 40px; text-align: center">
+                <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto">
+                  <tr>
+                    <td style="border: 2px solid #ffffff">
+                      <a
+                        href="https://barbitch.cz/darkovy-voucher?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-voucher"
+                        style="display: inline-block; color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 2px; text-decoration: none; padding: 15px 34px"
+                      >KOUPIT VOUCHER&nbsp;&nbsp;→</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Две формы ваучера с картинками (s340). JPG, не WebP: Outlook WebP не показывает.
+                 Цены = PAPER_FEE / DELIVERY_FEE в src/lib/vouchers.ts -->
+            <tr>
+              <td class="px" style="padding: 28px 40px 18px 40px; text-align: center">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 700; line-height: 28px; color: #ffffff">E-mailem, nebo vytištěný?</div>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding: 0 40px 32px 40px">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td style="padding: 0 12px 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 20px; font-weight: 700; line-height: 26px; color: #ffffff; text-align: left">E-mailem</td>
+                    <td style="padding: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 16px; font-weight: 700; line-height: 26px; color: #ff6aa0; text-align: right; white-space: nowrap">zdarma</td>
+                  </tr>
+                </table>
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 23px; color: #e6e6e6; text-align: left; padding-bottom: 16px">
+                  PDF se jménem obdarované ti přijde během minuty po zaplacení. Přepošleš ho do mobilu nebo si ho doma vytiskneš, stihneš to i na poslední chvíli.
+                </div>
+                <a href="https://barbitch.cz/darkovy-voucher?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-voucher" style="text-decoration: none">
+                  <img
+                    src="https://barbitch.cz/assets/vouchers/email-pdf.jpg"
+                    alt="Elektronický dárkový voucher Bar.Bitch v mobilu: na službu Gel lak manikúra a na částku 1 000 Kč"
+                    width="520"
+                    style="width: 100%; max-width: 520px; height: auto; display: block; margin: 0 auto; border: 0; color: #e6e6e6; font-family: Arial, Helvetica, sans-serif; font-size: 14px"
+                  />
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding: 0 40px 0 40px">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="border-top: 1px solid #333333; font-size: 1px; line-height: 28px">&nbsp;</td></tr></table>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td style="padding: 0 12px 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 20px; font-weight: 700; line-height: 26px; color: #ffffff; text-align: left">Vytištěný v obálce</td>
+                    <td style="padding: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 16px; font-weight: 700; line-height: 26px; color: #ff6aa0; text-align: right; white-space: nowrap">+30&nbsp;Kč</td>
+                  </tr>
+                </table>
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 23px; color: #e6e6e6; text-align: left; padding-bottom: 16px">
+                  Vytiskneme ho na pevný růžový papír, vložíme do obálky a do 1–2 pracovních dnů ti ho připravíme nebo odešleme.
+                </div>
+                <a href="https://barbitch.cz/darkovy-voucher?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=xmas-voucher" style="text-decoration: none">
+                  <img
+                    src="https://barbitch.cz/assets/vouchers/email-tisk.jpg"
+                    alt="Vytištěný dárkový voucher Bar.Bitch na růžovém papíře a růžová obálka"
+                    width="520"
+                    style="width: 100%; max-width: 520px; height: auto; display: block; margin: 0 auto; border: 0; color: #e6e6e6; font-family: Arial, Helvetica, sans-serif; font-size: 14px"
+                  />
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding: 20px 40px 0 40px">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 23px; font-weight: 700; color: #ffffff; text-align: left; padding-bottom: 4px">Jak ti vytištěný voucher doručíme</div>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td style="padding: 9px 12px 9px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #e6e6e6; text-align: left">Vyzvednutí v salonu, Křenová 294/16</td>
+                    <td style="padding: 9px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">zdarma</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 9px 12px 9px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #e6e6e6; text-align: left">Česká pošta, obyčejné psaní</td>
+                    <td style="padding: 9px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">+36&nbsp;Kč</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 9px 12px 9px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #e6e6e6; text-align: left">Česká pošta, doporučeně</td>
+                    <td style="padding: 9px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">+88&nbsp;Kč</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 9px 12px 9px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #e6e6e6; text-align: left">AlzaBox</td>
+                    <td style="padding: 9px 0; border-top: 1px solid #333333; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 20px; color: #ffffff; font-weight: 700; text-align: right; white-space: nowrap">+54&nbsp;Kč</td>
+                  </tr>
+                </table>
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 21px; color: #bdbdbd; text-align: left; padding-top: 10px">
+                  Chceš mít vytištěný voucher do Štědrého dne? Objednej ho co nejdřív, ať ho pošta stihne doručit.
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="px" style="padding: 36px 40px 0 40px; text-align: center">
+                <div style="font-family: Arial, Helvetica, sans-serif; font-size: 22px; font-weight: 700; line-height: 28px; color: #ffffff">Co můžeš darovat</div>
               </td>
             </tr>
             <tr>
@@ -120,14 +219,11 @@
             <tr>
               <td class="px" style="padding: 16px 40px 0 40px; text-align: center">
                 <div style="font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 25px; color: #e6e6e6">
-                  Voucher platí 6 měsíců od zakoupení a obdarovaná si termín vybere online.
+                  Voucher platí 6 měsíců od zaplacení a obdarovaná si termín vybere online.
                 </div>
               </td>
             </tr>
 
-            <!-- Кнопка-контур: белая рамка, белый текст, без заливки.
-                 s323: белая заливка с чёрным текстом в Apple Mail (Mac, iPhone)
-                 пропадала — фон он выкидывает, текст оставляет тёмным. -->
             <tr>
               <td style="padding: 28px 40px 36px 40px; text-align: center">
                 <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto">
