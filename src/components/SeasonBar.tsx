@@ -1,6 +1,9 @@
+'use client'
+
 import type { SeasonPhase } from 'lib/season'
 
 import { SEASON } from 'lib/season'
+import { usePathname } from 'next/navigation'
 
 import TopBar from './TopBar'
 
@@ -8,11 +11,14 @@ import TopBar from './TopBar'
 // a předává ji propem. Výzva #ff6aa0 — firemní #e71e6e na černé nemá 4.5:1.
 const SeasonBar = ({ phase, linkToReserve }: { phase: SeasonPhase; linkToReserve: string }) => {
   const config = SEASON.phases[phase]
-  const href = config.href ?? linkToReserve
+  const pathname = usePathname()
+  const target = config.href ?? linkToReserve
+  // Na stránce, kam lišta zve (vouchery), se neukazuje: klientka už tam je (s341).
+  if (pathname === target) return null
 
   return (
     <TopBar
-      href={href}
+      href={target}
       ariaLabel={`${config.text} — ${config.cta.replace('→', '').trim()}`}
       className={'text-[12px] lg:text-[14px] font-medium'}
       phrase={

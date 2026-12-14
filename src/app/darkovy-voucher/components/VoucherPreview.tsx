@@ -21,7 +21,9 @@ export const VoucherPreview = ({
   large?: boolean
 }) => {
   const amount = item.kind === 'castka'
-  const photo = amount ? AMOUNT_BACKGROUND : item.photo
+  // Fotka částky je soubor webu, jen fotka služby je ze Strapi (s341: adresa Strapi před
+  // lokální cestou = 404 a na iPhonu ikona rozbitého obrázku v souhrnu).
+  const photo = amount ? AMOUNT_BACKGROUND : item.photo && getStrapiImageUrl(item.photo)
 
   return (
     <span
@@ -31,7 +33,7 @@ export const VoucherPreview = ({
     >
       {!!photo && (
         <Image
-          src={getStrapiImageUrl(photo)}
+          src={photo}
           alt={''}
           fill
           sizes={large ? '(max-width: 1024px) 100vw, 460px' : '(max-width: 768px) 100vw, 460px'}

@@ -299,10 +299,10 @@ body{
 // a kulaté tlačítko chatu nesmí ležet na „Zaplatit kartou“ — zvedne se nad lištu
 @media (max-width: 1023px) {
   html:has(body.has-pay-bar) {
-    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(96px + var(--cookie-bar, 0px) + env(safe-area-inset-bottom));
   }
   body.has-pay-bar {
-    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    padding-bottom: calc(80px + var(--cookie-bar, 0px) + env(safe-area-inset-bottom));
   }
   body.has-pay-bar .chat-fab {
     bottom: calc(92px + env(safe-area-inset-bottom));

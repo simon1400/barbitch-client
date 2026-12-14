@@ -23,6 +23,9 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 )
 
+const CHANGE_CLS =
+  'shrink-0 text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] underline underline-offset-4 hover:text-[#fe3a7c] duration-200'
+
 /** „Změnit“ — zpět ke katalogu (krok 1). */
 export const ChangeLink = ({
   onClick,
@@ -34,11 +37,41 @@ export const ChangeLink = ({
   <button
     type={'button'}
     onClick={onClick}
-    className={
-      'shrink-0 py-3 -my-3 text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] underline underline-offset-4 hover:text-[#fe3a7c] duration-200'
-    }
+    className={`${CHANGE_CLS} py-[15px] -my-[15px] pl-4 -ml-4 min-w-11`}
   >
     {label}
+  </button>
+)
+
+/** Pruh „Vybraný voucher“ nahoře v kroku 2 — celý je tlačítko „Změnit voucher“ (s341). */
+export const SelectedVoucherBar = ({
+  title,
+  note,
+  onClick,
+}: {
+  title: string
+  note: string
+  onClick: () => void
+}) => (
+  <button
+    type={'button'}
+    onClick={onClick}
+    className={
+      'group w-full text-left flex flex-wrap items-center justify-between gap-[8px_24px] bg-accent active:bg-black text-white p-[16px_22px] mb-9'
+    }
+  >
+    <span className={'min-w-0 block'}>
+      <span
+        className={
+          'block text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] text-[#fe3a7c] mb-1'
+        }
+      >
+        {'Vybraný voucher'}
+      </span>
+      <span className={'block text-[16px] leading-[22px] font-bold'}>{title}</span>
+      <span className={'block text-[14px] leading-[20px] font-medium opacity-70'}>{note}</span>
+    </span>
+    <span className={`${CHANGE_CLS} group-hover:text-[#fe3a7c]`}>{'Změnit voucher'}</span>
   </button>
 )
 
@@ -81,6 +114,7 @@ export const OrderSummary = ({
   loading,
   error,
   onChangeVoucher,
+  onEditName,
 }: {
   item: VoucherItem
   forName: string
@@ -92,23 +126,30 @@ export const OrderSummary = ({
   /** Chyba objednávky (server neotevřel platbu) — text pod tlačítkem. */
   error: string | null
   onChangeVoucher: () => void
+  /** Klepnutí na náhled voucheru → pole „Pro koho“ (jméno se tiskne na voucher). */
+  onEditName: () => void
 }) => {
   const paper = form === 'paper'
   const total = item.price + surchargeOf(form, delivery)
   const deliveryFee = DELIVERY_FEE[delivery]
   return (
     <aside aria-label={'Souhrn objednávky'} className={'lg:sticky lg:top-6 self-start'}>
-      <div className={'relative overflow-hidden bg-primary'}>
+      <button
+        type={'button'}
+        onClick={onEditName}
+        aria-label={'Upravit jméno na voucheru'}
+        className={'block w-full text-left relative overflow-hidden bg-primary'}
+      >
         <VoucherPreview item={item} large />
-        <p
+        <span
           className={
             'absolute inset-x-0 bottom-0 bg-[rgba(22,22,21,.85)] text-white p-[14px_20px] text-[14px] leading-[20px] font-medium'
           }
         >
           {'Pro: '}
           <b>{forName.trim() || 'Anna'}</b>
-        </p>
-      </div>
+        </span>
+      </button>
 
       <div className={'bg-accent text-white p-[28px_28px_26px] flex flex-col gap-[18px]'}>
         <div className={'flex justify-between items-start gap-4'}>

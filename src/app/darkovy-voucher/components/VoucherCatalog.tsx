@@ -1,5 +1,6 @@
 'use client'
 import type { VoucherItem, VoucherKind } from 'lib/vouchers'
+import type { MouseEvent } from 'react'
 
 import { Container } from 'components/Container'
 import Image from 'components/Image'
@@ -12,7 +13,7 @@ const cardShadow = 'shadow-[0_10px_15px_-3px_rgba(0,0,0,.08),0_4px_6px_-4px_rgba
 const outlineCls = (selected: boolean) =>
   `outline outline-[3px] transition-[outline-color] duration-200 ${
     selected ? 'outline-primary' : 'outline-transparent hover:outline-primary'
-  } focus-visible:outline-primary`
+  } focus-visible:outline-primary active:outline-primary`
 
 const SectionHead = ({ id, title, note }: { id: string; title: string; note: string }) => (
   <div className={'flex flex-col md:flex-row md:justify-between md:items-end gap-2 md:gap-8 mb-7'}>
@@ -23,7 +24,20 @@ const SectionHead = ({ id, title, note }: { id: string; title: string; note: str
   </div>
 )
 
-/** Tlačítko karty: tmavé „Vybrat“, po výběru růžové „Vybráno“ (celá karta je <button>). */
+/**
+ * Karta je skutečný odkaz na krok 2 (s341): klepnutí před načtením skriptů (pomalý telefon)
+ * dřív nic neudělalo, teď otevře objednávku i bez nich. Po načtení přepne krok bez načítání.
+ */
+const orderHref = (id: string) => `?voucher=${encodeURIComponent(id)}#objednavka`
+
+const selectOnClick = (onSelect: () => void) => (e: MouseEvent<HTMLAnchorElement>) => {
+  // nové okno / karta prohlížeče — nechat prohlížeči
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  onSelect()
+}
+
+/** Tlačítko karty: tmavé „Vybrat“, po výběru růžové „Vybráno“ (celá karta je odkaz). */
 const SelectButton = ({ selected, full = false }: { selected: boolean; full?: boolean }) => (
   <span
     className={`text-[12px] leading-[15px] font-bold uppercase text-white duration-200 ${
@@ -43,10 +57,11 @@ const ServiceCard = ({
   selected: boolean
   onSelect: () => void
 }) => (
-  <button
-    type={'button'}
-    aria-pressed={selected}
-    onClick={onSelect}
+  <a
+    href={orderHref(item.id)}
+    rel={'nofollow'}
+    aria-current={selected || undefined}
+    onClick={selectOnClick(onSelect)}
     className={`group text-left bg-white flex flex-col ${cardShadow} ${outlineCls(selected)}`}
   >
     <VoucherPreview item={item} />
@@ -61,7 +76,7 @@ const ServiceCard = ({
         <SelectButton selected={selected} />
       </span>
     </span>
-  </button>
+  </a>
 )
 
 const AmountTile = ({
@@ -73,10 +88,11 @@ const AmountTile = ({
   selected: boolean
   onSelect: () => void
 }) => (
-  <button
-    type={'button'}
-    aria-pressed={selected}
-    onClick={onSelect}
+  <a
+    href={orderHref(item.id)}
+    rel={'nofollow'}
+    aria-current={selected || undefined}
+    onClick={selectOnClick(onSelect)}
     className={`group text-left bg-white flex flex-col ${cardShadow} ${outlineCls(selected)}`}
   >
     {/* Voucher na celou šířku, oříznutý pod „GIFT CARD“ (bez rámečku „pro:“
@@ -96,14 +112,21 @@ const AmountTile = ({
     <span className={'block h-[52px]'}>
       <SelectButton selected={selected} full />
     </span>
-  </button>
+  </a>
 )
+
+export const KIND_ANCHOR: Record<VoucherKind, string> = {
+  castka: 'voucher-na-castku',
+  sluzba: 'voucher-na-sluzbu',
+}
 
 /**
  * Přepínač druhu voucheru — jen na telefonu (md:hidden). Heatmapy ukázaly, že na
  * telefonu lidé dlouho scrollují přes vouchery na službu a k voucherům na částku
  * se nedostanou; proto telefon ukazuje vždy jen jednu skupinu, výchozí „na částku“.
  * Na počítači jsou vidět obě sekce pod sebou jako dřív.
+ * Odkazy na kotvy (s341): fungují i před načtením skriptů (VoucherOrder čte hash) a klepnutí
+ * na už vybranou skupinu posune na její vouchery — dřív se nestalo nic.
  */
 const KindSwitch = ({ tab, onTab }: { tab: VoucherKind; onTab: (kind: VoucherKind) => void }) => (
   <div className={'md:hidden grid grid-cols-2 border-[1.5px] border-accent mb-8'}>
@@ -113,18 +136,20 @@ const KindSwitch = ({ tab, onTab }: { tab: VoucherKind; onTab: (kind: VoucherKin
         ['sluzba', 'Na službu'],
       ] as const
     ).map(([kind, label]) => (
-      <button
+      <a
         key={kind}
-        type={'button'}
-        aria-pressed={tab === kind}
-        aria-controls={kind === 'castka' ? 'voucher-na-castku' : 'voucher-na-sluzbu'}
-        onClick={() => onTab(kind)}
-        className={`h-12 text-[12px] leading-[15px] font-bold uppercase duration-200 ${
-          tab === kind ? 'bg-accent text-white' : 'bg-white text-accent'
+        href={`#${KIND_ANCHOR[kind]}`}
+        aria-current={tab === kind || undefined}
+        onClick={(e) => {
+          e.preventDefault()
+          onTab(kind)
+        }}
+        className={`h-12 flex items-center justify-center text-[12px] leading-[15px] font-bold uppercase duration-200 ${
+          tab === kind ? 'bg-accent text-white' : 'bg-white text-accent active:bg-[#f6f6f4]'
         }`}
       >
         {label}
-      </button>
+      </a>
     ))}
   </div>
 )
@@ -137,6 +162,7 @@ export const VoucherCatalog = ({
   onTab,
 }: {
   items: VoucherItem[]
+  /** Karta s „Vybráno“; prázdné, dokud si člověk sám nevybral. */
   selectedId: string
   onSelect: (id: string) => void
   /** Skupina zobrazená na telefonu. */

@@ -20,7 +20,7 @@ export type FieldVariant = 'default' | 'booking' | 'soft'
 const STYLED = {
   booking: {
     label: bookingLabelCls,
-    field: (error?: boolean) => `${bookingFieldCls(error)} h-10 px-3.5`,
+    field: (error?: boolean) => `${bookingFieldCls(error)} h-11 px-3.5`,
     hint: bookingHintCls,
     error: bookingErrorCls,
   },

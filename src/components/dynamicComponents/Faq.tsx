@@ -37,7 +37,8 @@ export const Faq = ({
   const content = (
     <>
       <h2 className={titleClassName}>{title}</h2>
-      <Accordion type={'single'} defaultValue={defaultValue}>
+      {/* `collapsible`: bez něj otevřená otázka na klepnutí vůbec nereaguje (s341) */}
+      <Accordion type={'single'} collapsible defaultValue={defaultValue}>
         {data.item.map((item) => (
           <AccordionItem
             key={item.title}

@@ -17,7 +17,7 @@ const BOX = {
     off: 'bg-white border-accent',
     offError: 'bg-white border-red-500',
     text: 'text-[#444] font-medium',
-    gap: 'gap-3',
+    gap: 'gap-3 py-2.5',
   },
 } as const
 
@@ -44,7 +44,7 @@ export const ConsentCheckbox = ({
 }) => {
   const st = BOX[variant]
   return (
-    <label className={`flex items-start cursor-pointer ${st.gap}`}>
+    <label className={`flex items-start cursor-pointer min-h-11 ${st.gap}`}>
       <input
         type={'checkbox'}
         name={name}

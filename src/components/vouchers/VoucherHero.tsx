@@ -54,9 +54,12 @@ export const VoucherHero = ({
     </div>
 
     <Container size={'xl'} className={'relative h-full'}>
-      {/* Náhledy voucheru — čistě dekorace, text je v PDF. */}
-      <div
+      {/* Náhledy voucheru — text je v PDF. Vypadají jako to, co se dá vybrat, proto vedou
+          stejně jako tlačítko (s341); čtečky a Tab mají tlačítko, odkaz podruhé nepotřebují. */}
+      <a
+        href={cta.href}
         aria-hidden={'true'}
+        tabIndex={-1}
         className={`absolute top-[92px] right-4 md:top-[110px] ${
           // velký vizuál — u pravého okraje, aby nezasahoval do nadpisu
           variant === 'logo' ? '' : 'md:right-[4%] lg:right-[7%]'
@@ -112,9 +115,14 @@ export const VoucherHero = ({
             />
           </div>
         )}
-      </div>
+      </a>
 
-      <div className={'absolute bottom-0 left-2 right-2 md:left-4 md:right-4 pb-10 md:pb-16'}>
+      {/* Blok textu přes celou šířku překrývá spodek náhledu — klepnutí pouští skrz, odkazy ne */}
+      <div
+        className={
+          'absolute bottom-0 left-2 right-2 md:left-4 md:right-4 pb-10 md:pb-16 pointer-events-none [&_a]:pointer-events-auto'
+        }
+      >
         <div className={'max-w-[620px]'}>
           <p
             className={

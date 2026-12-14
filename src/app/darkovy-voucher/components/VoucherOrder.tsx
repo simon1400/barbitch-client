@@ -10,6 +10,7 @@ import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
 import { marketingChoice, MarketingOptOut } from 'components/form/EmailOptOut'
 import { Input } from 'components/form/Input'
 import { getBookingAttribution } from 'lib/attribution'
+import { useKeyboardOpen } from 'lib/useKeyboardOpen'
 import { rememberCheckout } from 'lib/voucherCheckout'
 import {
   DELIVERY_FEE,
@@ -23,8 +24,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-import { ChangeLink, DELIVERY_TITLE, OrderSummary, PayButton } from './OrderSummary'
-import { VoucherCatalog } from './VoucherCatalog'
+import { DELIVERY_TITLE, OrderSummary, PayButton, SelectedVoucherBar } from './OrderSummary'
+import { KIND_ANCHOR, VoucherCatalog } from './VoucherCatalog'
 
 // s331 (PAPER_VOUCHER_V2_PROMPT.md §2): objednávka ve dvou krocích na jedné adrese.
 // Krok 1 = katalog, krok 2 = formulář (katalog schovaný, nahoře „Vybraný voucher · Změnit voucher“).
@@ -72,16 +73,23 @@ const EMPTY_FORM: FormState = {
 
 const STEPS = ['Voucher', 'Komu a jak', 'Platba']
 
-const Steps = ({ current }: { current: number }) => (
-  <ol className={'flex flex-wrap gap-x-5 gap-y-2 text-[12px] leading-[15px] font-bold uppercase'}>
+/** Kroky objednávky — vypadají jako navigace, proto jí jsou (s341): katalog / formulář / platba. */
+const Steps = ({ current, onStep }: { current: number; onStep: (index: number) => void }) => (
+  <ol
+    className={'flex flex-wrap gap-x-5 -my-[15px] text-[12px] leading-[15px] font-bold uppercase'}
+  >
     {STEPS.map((label, index) => (
-      <li
-        key={label}
-        aria-current={index + 1 === current ? 'step' : undefined}
-        className={`flex gap-1.5 ${index + 1 <= current ? 'text-accent' : 'text-[#767676]'}`}
-      >
-        <span className={'text-primary'}>{`0${index + 1}`}</span>
-        {label}
+      <li key={label} aria-current={index + 1 === current ? 'step' : undefined}>
+        <button
+          type={'button'}
+          onClick={() => onStep(index)}
+          className={`flex gap-1.5 py-[15px] uppercase duration-200 hover:text-primary active:text-primary ${
+            index + 1 <= current ? 'text-accent' : 'text-[#767676]'
+          }`}
+        >
+          <span className={'text-primary'}>{`0${index + 1}`}</span>
+          {label}
+        </button>
       </li>
     ))}
   </ol>
@@ -106,6 +114,7 @@ export interface SalonInfo {
 }
 
 const COLLAPSE_MS = 300
+const REDIRECT_TIMEOUT_MS = 20_000
 
 /** Zavolá `fn` po dvou snímcích (prohlížeč mezitím vykreslí výchozí stav); vrací zrušení. */
 const afterTwoFrames = (fn: () => void) => {
@@ -188,7 +197,7 @@ const RadioRows = <T extends string>({
         return (
           <div key={o.value}>
             <label
-              className={`flex items-start gap-3 p-[14px_16px] border-[1.5px] cursor-pointer duration-200 ${
+              className={`flex items-start gap-3 p-[14px_16px] border-[1.5px] cursor-pointer duration-200 active:border-primary active:bg-[#ffe3ec] ${
                 checked ? 'border-primary bg-[#fff5f8]' : 'border-[#1616154D] hover:border-accent'
               }`}
             >
@@ -272,6 +281,8 @@ export const VoucherOrder = ({
   salon?: SalonInfo | null
 }) => {
   const [selectedId, setSelectedId] = useState(items[0]?.id ?? '')
+  // s341: „Vybráno“ v katalogu až po skutečném výběru (první karta ho měla hned po načtení)
+  const [picked, setPicked] = useState(false)
   const [step, setStep] = useState<'pick' | 'order'>('pick')
   const [voucherForm, setVoucherForm] = useState<VoucherForm>('email')
   const [delivery, setDelivery] = useState<VoucherDelivery>('pickup')
@@ -283,8 +294,9 @@ export const VoucherOrder = ({
   const [loading, setLoading] = useState(false)
   // Text chyby u tlačítka; null = bez chyby
   const [error, setError] = useState<string | null>(null)
-  // Na telefonu schovat lištu, když je otevřená klávesnice (pole má fokus)
+  // Na telefonu schovat lištu, jen dokud je opravdu otevřená klávesnice
   const [typing, setTyping] = useState(false)
+  const keyboardOpen = useKeyboardOpen(typing)
 
   const selected = useMemo(
     () => items.find((i) => i.id === selectedId) ?? items[0],
@@ -302,7 +314,10 @@ export const VoucherOrder = ({
   const syncFromUrl = useCallback(() => {
     const params = new URLSearchParams(window.location.search)
     const item = items.find((i) => i.id === params.get('voucher'))
-    if (item) setSelectedId(item.id)
+    if (item) {
+      setSelectedId(item.id)
+      setPicked(true)
+    }
     const order = window.location.hash === STEP_HASH && Boolean(item)
     setStep(order ? 'order' : 'pick')
     return { order, item }
@@ -345,10 +360,21 @@ export const VoucherOrder = ({
     return () => document.body.classList.remove('has-pay-bar')
   }, [step])
 
+  // s341: „zpět“ z platební brány vrací stránku z paměti prohlížeče i s točícím se
+  // zablokovaným „Zaplatit kartou“ — objednat znovu nešlo bez obnovení stránky.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setLoading(false)
+    }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
+
   /** Krok 2: formulář nahoru, fokus na „Pro koho“. */
   const openOrder = (id: string) => {
     flushSync(() => {
       setSelectedId(id)
+      setPicked(true)
       setStep('order')
       setError(null)
     })
@@ -443,6 +469,19 @@ export const VoucherOrder = ({
     return { delivery }
   }
 
+  /** Klepnutí na krok nahoře: katalog / začátek formuláře / platba (první chybějící pole). */
+  const goToStep = (index: number) => {
+    if (index === 0) changeVoucher()
+    else if (index === 1) focusField('forName')
+    else if (validate()) {
+      const pay = [
+        ...document.querySelectorAll<HTMLElement>(`button[type="submit"][form="${FORM_ID}"]`),
+      ].find((el) => el.getClientRects().length > 0)
+      pay?.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' })
+      pay?.focus({ preventScroll: true })
+    }
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (loading || !selected || !validate()) return
@@ -470,6 +509,8 @@ export const VoucherOrder = ({
       // Kontakt pro událost Purchase na stránce „Děkujeme“ (v URL nikdy není).
       rememberCheckout(token, { email, phone })
       window.location.assign(redirect)
+      // Brána se neotevřela (výpadek sítě, prohlížeč v aplikaci) — tlačítko nenechat viset
+      window.setTimeout(() => setLoading(false), REDIRECT_TIMEOUT_MS)
     } catch (err) {
       const code = engineErrorCode(err)
       const field = SERVER_FIELD[code]
@@ -650,10 +691,11 @@ export const VoucherOrder = ({
       {step === 'pick' && (
         <VoucherCatalog
           items={items}
-          selectedId={selected.id}
+          selectedId={picked ? selected.id : ''}
           onSelect={openOrder}
           tab={tab}
-          onTab={setTab}
+          // už vybraná skupina → posun na její vouchery (přepnutí je vidět samo)
+          onTab={(kind) => (kind === tab ? scrollToId(KIND_ANCHOR[kind]) : setTab(kind))}
         />
       )}
 
@@ -665,29 +707,16 @@ export const VoucherOrder = ({
         >
           <Container size={'xl'}>
             {/* Krok 2: místo katalogu jen vybraný voucher a „Změnit voucher“ (na všech šířkách) */}
-            <div
-              className={
-                'flex flex-wrap items-center justify-between gap-[8px_24px] bg-accent text-white p-[16px_22px] mb-9'
+            <SelectedVoucherBar
+              title={selected.title}
+              // Částka je už v názvu voucheru na částku — bez dublu
+              note={
+                selected.kind === 'sluzba'
+                  ? `${formatKc(selected.price)} · na jednu návštěvu`
+                  : 'Na libovolnou službu z ceníku'
               }
-            >
-              <div className={'min-w-0'}>
-                <p
-                  className={
-                    'text-[12px] leading-[15px] font-bold uppercase tracking-[.06em] text-[#fe3a7c] mb-1'
-                  }
-                >
-                  {'Vybraný voucher'}
-                </p>
-                <p className={'text-[16px] leading-[22px] font-bold'}>{selected.title}</p>
-                <p className={'text-[14px] leading-[20px] font-medium opacity-70'}>
-                  {/* Částka je už v názvu voucheru na částku — bez dublu */}
-                  {selected.kind === 'sluzba'
-                    ? `${formatKc(selected.price)} · na jednu návštěvu`
-                    : 'Na libovolnou službu z ceníku'}
-                </p>
-              </div>
-              <ChangeLink onClick={changeVoucher} label={'Změnit voucher'} />
-            </div>
+              onClick={changeVoucher}
+            />
 
             <div
               className={
@@ -700,7 +729,7 @@ export const VoucherOrder = ({
               >
                 {'Objednávka'}
               </h2>
-              <Steps current={step3 ? 3 : 2} />
+              <Steps current={step3 ? 3 : 2} onStep={goToStep} />
             </div>
 
             <div className={'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_460px] gap-12 lg:gap-20'}>
@@ -833,7 +862,7 @@ export const VoucherOrder = ({
                     {`. Voucher platí ${VOUCHER_VALID_MONTHS} měsíců od zakoupení.`}
                     <span className={'text-primary'}>{' *'}</span>
                   </ConsentCheckbox>
-                  <div className={'mt-3'}>
+                  <div>
                     <MarketingOptOut
                       variant={'soft'}
                       textClassName={'text-[14px] leading-[22px]'}
@@ -859,18 +888,19 @@ export const VoucherOrder = ({
                 loading={loading}
                 error={error}
                 onChangeVoucher={changeVoucher}
+                onEditName={() => focusField('forName')}
               />
             </div>
           </Container>
         </section>
       )}
 
-      {/* Telefon a tablet: lišta s celkovou částkou a platbou (jen krok 2). Pod cookie lištou
-          (z-index nižší), při otevřené klávesnici schovaná. Pevná pozice → žádný posun obsahu. */}
+      {/* Telefon a tablet: lišta s celkovou částkou a platbou (jen krok 2). Nad cookie lištou
+          (--cookie-bar), při otevřené klávesnici schovaná. Pevná pozice → žádný posun obsahu. */}
       {step === 'order' && (
         <div
-          className={`lg:hidden fixed inset-x-0 bottom-0 z-40 bg-accent text-white border-t-[1.5px] border-white/25 pb-[env(safe-area-inset-bottom)] duration-200 ${
-            typing ? 'translate-y-full' : ''
+          className={`lg:hidden fixed inset-x-0 bottom-[var(--cookie-bar,0px)] z-40 bg-accent text-white border-t-[1.5px] border-white/25 pb-[env(safe-area-inset-bottom)] duration-200 ${
+            keyboardOpen ? 'translate-y-[calc(100%+var(--cookie-bar,0px))]' : ''
           }`}
         >
           <div className={'flex items-center justify-between gap-[14px] px-4 py-3'}>

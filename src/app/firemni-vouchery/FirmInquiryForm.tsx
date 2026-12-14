@@ -9,7 +9,7 @@ import { BOOKING_CARD, Input } from 'components/form/Input'
 import { Textarea } from 'components/form/Textarea'
 import { FIRM_LOGO_ACCEPT, FIRM_LOGO_MAX_BYTES, FIRM_MIN_COUNT } from 'lib/vouchers'
 import { LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/
 
@@ -44,6 +44,23 @@ export const FirmInquiryForm = ({ email, phone }: { email: string; phone: string
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [errorCode, setErrorCode] = useState('')
+
+  // Na počítači je formulář vidět pořád (sticky) — „Poslat poptávku“ by jen nepatrně posunulo
+  // stránku. Fokus do prvního pole ukáže, kde začít (s341). Na telefonu stačí posun: fokus by
+  // hned vytáhl klávesnici přes formulář.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target as Element | null)?.closest?.('a[href="#poptavka"]')) return
+      if (!window.matchMedia('(min-width: 1024px)').matches) return
+      window.setTimeout(() => {
+        document.querySelector<HTMLInputElement>('#poptavka [name="company"]')?.focus({
+          preventScroll: true,
+        })
+      }, 0)
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
 
   const handleChange = (name: string, value: string) => {
     setForm((prev) => ({ ...prev, [name as Field]: value }))
@@ -236,7 +253,10 @@ export const FirmInquiryForm = ({ email, phone }: { email: string; phone: string
           <p className={'text-[14px] leading-[22px] font-medium text-white/70 text-center'}>
             {'Raději osobně? '}
             {!!email && (
-              <a href={`mailto:${email}`} className={'font-bold text-white hover:text-[#fe3a7c]'}>
+              <a
+                href={`mailto:${email}`}
+                className={'inline-block py-[11px] font-bold text-white hover:text-[#fe3a7c]'}
+              >
                 {email}
               </a>
             )}
@@ -244,7 +264,9 @@ export const FirmInquiryForm = ({ email, phone }: { email: string; phone: string
             {!!phone && (
               <a
                 href={`tel:${phone.replaceAll(' ', '')}`}
-                className={'text-white hover:text-[#fe3a7c] whitespace-nowrap'}
+                className={
+                  'inline-block py-[11px] text-white hover:text-[#fe3a7c] whitespace-nowrap'
+                }
               >
                 {phone}
               </a>

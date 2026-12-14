@@ -7,13 +7,13 @@ import Link from 'next/link'
 const SLOTS = ['a', 'b', 'c', 'd', 'e', 'f']
 
 const Strip = ({ phrase }: { phrase: ReactNode }) => (
-  <div className={'flex shrink-0'} aria-hidden>
+  <span className={'flex shrink-0'} aria-hidden>
     {SLOTS.map((slot) => (
       <span key={slot} className={'flex items-center gap-4 shrink-0 px-6'}>
         {phrase}
       </span>
     ))}
-  </div>
+  </span>
 )
 
 /**
@@ -21,7 +21,8 @@ const Strip = ({ phrase }: { phrase: ReactNode }) => (
  * SeasonBar). Celá lišta je jeden odkaz; uvnitř jen <span>, žádné nadpisy
  * (H1 stránky musí zůstat prvním nadpisem v DOM). Pauza při najetí,
  * `prefers-reduced-motion` = stojí. Pod lištou spejsr stejné výšky, takže
- * hlavička (`absolute`) i obsah sjedou dolů.
+ * hlavička (`absolute`) i obsah sjedou dolů. `after:` zvětšuje zónu dotyku na
+ * 44 px, vzhled lišty (36 / 40 px) se nemění.
  */
 const TopBar = ({
   href,
@@ -38,16 +39,18 @@ const TopBar = ({
     <Link
       href={href}
       aria-label={ariaLabel}
-      className={`fixed top-0 left-0 w-full z-[60] h-9 lg:h-10 bg-accent text-white flex items-center overflow-hidden uppercase tracking-wide group ${className}`}
+      className={`fixed top-0 left-0 w-full z-[60] h-9 lg:h-10 bg-accent text-white uppercase tracking-wide group after:absolute after:inset-x-0 after:top-0 after:h-11 active:bg-black ${className}`}
     >
-      <div
-        className={
-          'flex whitespace-nowrap will-change-transform animate-marquee group-hover:[animation-play-state:paused] motion-reduce:animate-none'
-        }
-      >
-        <Strip phrase={phrase} />
-        <Strip phrase={phrase} />
-      </div>
+      <span className={'flex h-full items-center overflow-hidden'}>
+        <span
+          className={
+            'flex whitespace-nowrap will-change-transform animate-marquee group-hover:[animation-play-state:paused] motion-reduce:animate-none'
+          }
+        >
+          <Strip phrase={phrase} />
+          <Strip phrase={phrase} />
+        </span>
+      </span>
     </Link>
     <div className={'h-9 lg:h-10'} aria-hidden />
   </>

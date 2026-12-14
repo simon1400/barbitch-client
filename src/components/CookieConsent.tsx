@@ -2,7 +2,7 @@
 'use client'
 
 import { CONSENT_REQUEST_EVENT } from 'lib/chatEvents'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 declare global {
   interface Window {
@@ -48,6 +48,23 @@ function grantConsent() {
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false)
+  const barRef = useRef<HTMLDivElement>(null)
+
+  // s341: lišta leží přes spodní okraj a zakrývala „Zaplatit kartou“ a „Potvrdit rezervaci“.
+  // Její výšku dává do --cookie-bar, pevné spodní prvky se o ni zvednou.
+  useEffect(() => {
+    const bar = barRef.current
+    if (!visible || !bar) return
+    const root = document.documentElement
+    const update = () => root.style.setProperty('--cookie-bar', `${bar.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--cookie-bar')
+    }
+  }, [visible])
 
   useEffect(() => {
     const consent = getConsentCookie()
@@ -87,6 +104,7 @@ export default function CookieConsent() {
 
   return (
     <div
+      ref={barRef}
       role={'region'}
       aria-label={'Souhlas s cookies'}
       className={

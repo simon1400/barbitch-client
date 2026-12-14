@@ -3,13 +3,13 @@ import type { Metadata } from 'next'
 import { Breadcrumbs } from 'components/Breadcrumbs'
 import { Container } from 'components/Container'
 import { Faq } from 'components/dynamicComponents/Faq'
-import Image from 'components/Image'
 import { VoucherHero } from 'components/vouchers/VoucherHero'
 import { getContact } from 'fetch/contact'
 import { BRAND, ogImages } from 'lib/seo'
 import { PAPER_FEE, VOUCHER_VALID_MONTHS } from 'lib/vouchers'
 
 import { FirmInquiryForm } from './FirmInquiryForm'
+import { VoucherPhoto } from './VoucherPhoto'
 
 export const revalidate = 3600
 
@@ -113,6 +113,10 @@ const FAQ = {
 
 const blockTitle = 'text-[28px] leading-[32px] md:text-[34px] md:leading-[35px] font-bold mb-4'
 
+// Odkaz roztažený přes celý řádek / krok (s341): růžové „množstevní sleva“ i krok „Pošlete
+// poptávku“ vypadají jako odkaz — vedou na formulář. Vzhled se nemění.
+const toForm = 'after:absolute after:inset-0 active:opacity-60 hover:underline underline-offset-4'
+
 const FirmVouchers = async () => {
   const contact = await getContact()
 
@@ -149,13 +153,24 @@ const FirmVouchers = async () => {
               </h2>
               <ol className={'grid grid-cols-1 md:grid-cols-3 gap-8'}>
                 {STEPS.map((step, index) => (
-                  <li key={step.title} className={'border-t-[1.5px] border-[#1616154D] pt-[18px]'}>
+                  <li
+                    key={step.title}
+                    className={'relative border-t-[1.5px] border-[#1616154D] pt-[18px]'}
+                  >
                     <span
                       className={'block text-[14px] leading-[20px] font-bold text-primary mb-2'}
                     >
                       {`0${index + 1}`}
                     </span>
-                    <h3 className={'text-[20px] leading-[25px] font-bold mb-2'}>{step.title}</h3>
+                    <h3 className={'text-[20px] leading-[25px] font-bold mb-2'}>
+                      {index === 0 ? (
+                        <a href={'#poptavka'} className={toForm}>
+                          {step.title}
+                        </a>
+                      ) : (
+                        step.title
+                      )}
+                    </h3>
                     <p className={'text-[15px] leading-[24px] font-medium text-[#444]'}>
                       {step.text}
                     </p>
@@ -173,14 +188,16 @@ const FirmVouchers = async () => {
                   <div
                     key={row.count}
                     className={
-                      'grid grid-cols-[110px_minmax(0,1fr)] md:grid-cols-[140px_160px_minmax(0,1fr)] gap-x-6 gap-y-1 py-[18px] border-b-[1.5px] border-[#1616154D]'
+                      'relative grid grid-cols-[110px_minmax(0,1fr)] md:grid-cols-[140px_160px_minmax(0,1fr)] gap-x-6 gap-y-1 py-[18px] border-b-[1.5px] border-[#1616154D]'
                     }
                   >
                     <dt className={'text-[20px] leading-[24px] font-bold row-span-2 md:row-span-1'}>
                       {row.count}
                     </dt>
                     <dd className={'text-[16px] leading-[24px] font-bold text-primary'}>
-                      {row.price}
+                      <a href={'#poptavka'} className={toForm}>
+                        {row.price}
+                      </a>
                     </dd>
                     <dd className={'text-[15px] leading-[24px] font-medium text-[#444]'}>
                       {row.text}
@@ -200,23 +217,11 @@ const FirmVouchers = async () => {
                 {`Tištěný voucher je list A4 z pevného růžového papíru, složený na třetiny. Na částku nebo na konkrétní službu, se jménem obdarovaného; do pravého horního rohu doplníme logo vaší firmy. Každý voucher má unikátní kód a platí ${VOUCHER_VALID_MONTHS} měsíců. V PDF posíláme stejný voucher elektronicky.`}
               </p>
               {/* Vizuál od designéra (docs/vouchers/print-a4/mockup). */}
-              <figure className={'max-w-[700px]'}>
-                <div className={'relative aspect-[1400/1129] overflow-hidden'}>
-                  <Image
-                    src={'/assets/vouchers/tisk-voucher-foto.webp'}
-                    alt={'Tištěný voucher Bar.Bitch na 500 Kč, rozložený, vedle růžové obálky'}
-                    fill
-                    sizes={'(max-width: 768px) 100vw, 700px'}
-                  />
-                </div>
-                <figcaption
-                  className={
-                    'mt-3 text-[16px] leading-[22px] sm:text-[19px] sm:leading-[26px] font-bold'
-                  }
-                >
-                  {'Voucher na částku. Na voucheru na službu je místo částky název služby.'}
-                </figcaption>
-              </figure>
+              <VoucherPhoto
+                src={'/assets/vouchers/tisk-voucher-foto.webp'}
+                alt={'Tištěný voucher Bar.Bitch na 500 Kč, rozložený, vedle růžové obálky'}
+                caption={'Voucher na částku. Na voucheru na službu je místo částky název služby.'}
+              />
             </section>
           </div>
 
