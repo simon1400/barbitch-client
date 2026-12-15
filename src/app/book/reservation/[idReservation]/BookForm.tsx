@@ -10,7 +10,7 @@ import { LoaderCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { getCabinetJwt, getCabinetMe } from '../../../cabinet/fetch/cabinetApi'
+import { getCabinetMeSoft } from '../../../cabinet/fetch/cabinetApi'
 import { useBookReservation } from '../../components/BookReservationContext'
 import { createEngineBooking, engineErrorCode, THANK_YOU_STORAGE_KEY } from '../../fetch/engine'
 
@@ -88,11 +88,10 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
   // редактируемыми (бронь для другого человека). Невалидный/просроченный JWT —
   // тихо игнорируем. GDPR-согласие НЕ пред-заполняем (должно быть активным).
   useEffect(() => {
-    if (!getCabinetJwt()) return
     let cancelled = false
-    getCabinetMe()
+    getCabinetMeSoft()
       .then((me) => {
-        if (cancelled) return
+        if (cancelled || !me) return
         setUserData((prev) => ({
           ...prev,
           name: prev.name || me.name || '',

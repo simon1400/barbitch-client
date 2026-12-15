@@ -5,7 +5,10 @@ import axios from 'axios'
 // Data-слой личного кабинета клиента (/api/cabinet/* — custom api client-cabinet).
 // Ручки отдают ПЛОСКИЙ body (без Strapi-обёртки {data}) → свой axios-инстанс без
 // интерсептора-разворота (паттерн engine.ts s101). Авторизация — client-JWT
-// (HS256, TTL 30 дн) в localStorage, Bearer-заголовок ставит request-интерсептор.
+// (HS256, TTL 30 дн): Bearer из localStorage + та же сессия в серверной cookie
+// `bb_cabinet` (HttpOnly, ставит Strapi; `withCredentials`). Cookie нужна, потому что
+// Safari стирает localStorage через 7 дней без захода — входить приходилось заново.
+// Поэтому «вошла ли клиентка» спрашиваем у сервера (getCabinetMeSoft), не у localStorage.
 
 const apiUrl =
   process.env.NEXT_PUBLIC_APP_API || process.env.APP_API || 'https://strapi.barbitch.cz'
@@ -25,7 +28,7 @@ export const clearCabinetJwt = () => {
   window.localStorage.removeItem(JWT_KEY)
 }
 
-const Cabinet = axios.create({ baseURL: apiUrl, timeout: 15000 })
+const Cabinet = axios.create({ baseURL: apiUrl, timeout: 15000, withCredentials: true })
 
 Cabinet.interceptors.request.use((config) => {
   const jwt = getCabinetJwt()
@@ -162,6 +165,31 @@ export const getCabinetVerify = async (
   return res.data
 }
 
+interface CabinetLoginResult {
+  jwt: string
+  client: { documentId: string; name: string; email: string | null }
+}
+
+// Код из 6 цифр из того же письма, что и ссылка. Ошибки: 400 code_invalid,
+// 410 code_expired (вышел срок / 5 неверных попыток), 429.
+export const postCabinetLoginCode = async (
+  email: string,
+  code: string,
+): Promise<CabinetLoginResult> => {
+  const res = await Cabinet.post('/api/cabinet/login/code', { email, code })
+  return res.data
+}
+
+// Выход: сервер стирает cookie, localStorage чистим сами. Сбой сети выход не держит.
+export const cabinetLogout = async (): Promise<void> => {
+  clearCabinetJwt()
+  try {
+    await Cabinet.post('/api/cabinet/logout')
+  } catch {
+    // cookie осталась — следующий заход на /cabinet вошёл бы снова; повторим тогда
+  }
+}
+
 // ── профиль ──
 
 export const getCabinetMe = async (): Promise<ICabinetClient> => {
@@ -171,6 +199,30 @@ export const getCabinetMe = async (): Promise<ICabinetClient> => {
   const { renewedJwt, ...me } = res.data as ICabinetClient & { renewedJwt?: string }
   if (renewedJwt) setCabinetJwt(renewedJwt)
   return me
+}
+
+// «Вошла ли клиентка?» без 401 в консоли: сервер отвечает 200 {anonymous:true}.
+// null = не вошла (в т.ч. старый сервер без `soft` → 401). Прочие ошибки летят дальше.
+export const getCabinetMeSoft = async (): Promise<ICabinetClient | null> => {
+  try {
+    const res = await Cabinet.get('/api/cabinet/me?soft=1')
+    const { renewedJwt, anonymous, ...me } = res.data as ICabinetClient & {
+      renewedJwt?: string
+      anonymous?: boolean
+    }
+    if (anonymous) {
+      clearCabinetJwt()
+      return null
+    }
+    if (renewedJwt) setCabinetJwt(renewedJwt)
+    return me
+  } catch (err) {
+    if (cabinetErrorStatus(err) === 401) {
+      clearCabinetJwt()
+      return null
+    }
+    throw err
+  }
 }
 
 export const patchCabinetMe = async (patch: {

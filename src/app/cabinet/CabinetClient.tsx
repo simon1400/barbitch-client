@@ -13,11 +13,11 @@ import { ProfileSection } from './components/ProfileSection'
 import { Box } from './components/shared'
 import {
   cabinetErrorStatus,
+  cabinetLogout,
   clearCabinetJwt,
   getCabinetBookings,
-  getCabinetJwt,
   getCabinetLoyalty,
-  getCabinetMe,
+  getCabinetMeSoft,
 } from './fetch/cabinetApi'
 
 type Phase = 'loading' | 'login' | 'dashboard' | 'disabled' | 'error'
@@ -50,7 +50,8 @@ const LoadingBox = () => (
   </>
 )
 
-// Оркестратор кабинета: гейт по client-JWT из localStorage → login-форма или
+// Оркестратор кабинета: гейт по ответу сервера (cookie-сессия либо Bearer из
+// localStorage) → login-форма или
 // dashboard (брони + rychlá rezervace + профиль). 401 → чистка JWT → login;
 // 503 (нет CLIENT_JWT_SECRET на сервере) → «kabinet není dostupný».
 export const CabinetClient = ({ salonPhone }: { salonPhone: string }) => {
@@ -63,14 +64,15 @@ export const CabinetClient = ({ salonPhone }: { salonPhone: string }) => {
   const [panel, setPanel] = useState<Panel>(null)
 
   const load = useCallback(async () => {
-    if (!getCabinetJwt()) {
-      setPhase('login')
-      return
-    }
     setPhase('loading')
     try {
-      const [me, list, loyaltyData] = await Promise.all([
-        getCabinetMe(),
+      // Сессию знает сервер (cookie), а не localStorage → сначала спрашиваем его
+      const me = await getCabinetMeSoft()
+      if (!me) {
+        setPhase('login')
+        return
+      }
+      const [list, loyaltyData] = await Promise.all([
         getCabinetBookings(),
         getCabinetLoyalty().catch(() => null),
       ])
@@ -114,7 +116,7 @@ export const CabinetClient = ({ salonPhone }: { salonPhone: string }) => {
   }, [reloadBookings])
 
   const logout = () => {
-    clearCabinetJwt()
+    void cabinetLogout()
     setClient(null)
     setBookings(null)
     setLoyalty(null)
@@ -128,7 +130,7 @@ export const CabinetClient = ({ salonPhone }: { salonPhone: string }) => {
     return (
       <>
         <SimpleHeader />
-        <LoginForm />
+        <LoginForm onLoggedIn={load} />
       </>
     )
   }
