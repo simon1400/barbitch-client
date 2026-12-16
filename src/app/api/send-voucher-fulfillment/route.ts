@@ -100,8 +100,9 @@ const invalid = (kind: FulfillmentKind, email: string, b: Body): string | null =
   if (!KINDS.includes(kind)) return 'Unknown kind'
   if (!isAsciiEmail(email)) return 'Invalid email'
   if (!b.voucherId) return 'Missing voucherId'
-  // s331: obyčejné psaní číslo zásilky nemá
-  if (kind === 'shipped' && b.delivery !== 'post' && !b.trackingNumber)
+  // s331: číslo zásilky povinné jen u doporučeného psaní; obyčejné psaní ho nemá,
+  // u AlzaBoxu je nepovinné (s347: dřív se tu chtělo i u AlzaBoxu → e-mail neodešel)
+  if (kind === 'shipped' && b.delivery === 'post_registered' && !b.trackingNumber)
     return 'Missing trackingNumber'
   return null
 }
