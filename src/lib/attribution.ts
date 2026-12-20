@@ -88,6 +88,22 @@ function externalReferrer(): string | undefined {
   }
 }
 
+// s351: возврат с платёжной страницы — не заход на сайт. Иначе «последним заходом» становилась
+// pay1.comgate.cz: второй заказ в той же сессии и бронь после покупки теряли источник.
+const PAYMENT_HOSTS = ['comgate.cz']
+const PAYMENT_RETURN_PATH = '/darkovy-voucher/dekujeme'
+
+function isPaymentReturn(): boolean {
+  const path = location.pathname
+  if (path === PAYMENT_RETURN_PATH || path === `${PAYMENT_RETURN_PATH}/`) return true
+  try {
+    const host = new URL(document.referrer).hostname.toLowerCase()
+    return PAYMENT_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))
+  } catch {
+    return false
+  }
+}
+
 function currentTouch(): { direct: boolean; touch: Touch } {
   const params = new URLSearchParams(location.search)
   const touch: Touch = { ts: new Date().toISOString(), landing: cut(location.pathname) }
@@ -110,6 +126,14 @@ export function captureAttribution() {
   capturedThisLoad = true
 
   const stored = { ...readStored(), ...memory }
+  if (isPaymentReturn()) {
+    // ничего не записываем: ни first, ни last — источник остаётся тем, что был до оплаты
+    memory = {
+      first: isExpired(stored.first) ? undefined : stored.first,
+      last: isExpired(stored.last) ? undefined : stored.last,
+    }
+    return
+  }
   const { direct, touch } = currentTouch()
   const next: Stored = {
     first: isExpired(stored.first) ? touch : stored.first,
