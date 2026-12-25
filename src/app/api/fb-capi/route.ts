@@ -14,6 +14,15 @@ function hashSHA256(value: string): string {
   return crypto.createHash('sha256').update(value.trim().toLowerCase()).digest('hex')
 }
 
+// Meta chce jen číslice s předvolbou země, bez „+“ a úvodních nul; bez předvolby = česká 420.
+function metaPhone(phone: string): string {
+  const raw = phone.trim().replace(/^00/, '+')
+  const digits = raw.replace(/\D/g, '')
+  if (raw.startsWith('+') || /^42[01]\d{9}$/.test(digits)) return digits
+  const local = digits.replace(/^0+/, '')
+  return local && `420${local}`
+}
+
 interface CAPIRequestBody {
   event_name: string
   event_source_url: string
@@ -58,10 +67,8 @@ export async function POST(req: NextRequest) {
     if (user_data?.email) {
       metaUserData.em = hashSHA256(user_data.email)
     }
-    if (user_data?.phone) {
-      const cleanPhone = user_data.phone.replace(/[\s\-()]/g, '')
-      metaUserData.ph = hashSHA256(cleanPhone)
-    }
+    const phone = metaPhone(user_data?.phone ?? '')
+    if (phone) metaUserData.ph = hashSHA256(phone)
     if (external_id) {
       metaUserData.external_id = hashSHA256(external_id)
     }
