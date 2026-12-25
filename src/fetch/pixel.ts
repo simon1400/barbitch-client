@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { isLiveSite } from 'lib/liveSite'
 
 declare global {
   interface Window {
@@ -42,26 +43,73 @@ export function hasConsentCookie(): boolean {
   return document.cookie.includes('cookie_consent=accepted')
 }
 
+export interface AdTracking {
+  /** souhlas s cookies — server ho uloží k objednávce a bez něj nic neposílá */
+  consent: true
+  fbp?: string
+  fbc?: string
+  externalId?: string
+  gclid?: string
+  gbraid?: string
+  wbraid?: string
+}
+
+/** Identifikátory reklam k objednávce voucheru — Purchase po zaplacení pošle server (s354). */
+export function getAdTracking(): AdTracking | undefined {
+  if (!hasConsentCookie()) return undefined
+  try {
+    return {
+      consent: true,
+      fbp: getCookie('_fbp'),
+      fbc: getCookie('_fbc'),
+      externalId: getOrCreateExternalId(),
+      gclid: getCookie('gclid'),
+      gbraid: getCookie('gbraid'),
+      wbraid: getCookie('wbraid'),
+    }
+  } catch {
+    // zablokované úložiště nesmí shodit objednávku; e-mail pro spárování má server
+    return { consent: true }
+  }
+}
+
+/**
+ * ID události pro Pixel v GTM (vlastní HTML tag ho předá jako `eventID`). Každá událost má
+ * svůj klíč: `fb_event_id` přepisuje každá další, ale tag PageView běží až po načtení GTM.
+ */
+function pushToDataLayer(eventName: string, eventId: string) {
+  window.dataLayer?.push({
+    event: `fb_${eventName.toLowerCase()}`,
+    fb_event_id: eventId,
+    [`fb_${eventName.toLowerCase()}_id`]: eventId,
+  })
+}
+
+/**
+ * Purchase odesílá server Strapi (s354) — z prohlížeče jen stejné ID pro Pixel v GTM.
+ * Druhá událost přes CAPI by se počítala dvakrát: Meta slučuje jen prohlížeč + server.
+ */
+export const pushPurchaseId = (eventId: string) => {
+  if (hasConsentCookie() && isLiveSite()) pushToDataLayer('Purchase', eventId)
+}
+
 /**
  * Send a server-side event via FB Conversions API + push to dataLayer for GTM deduplication.
  * Respects cookie consent — events are only sent if the user accepted cookies.
+ * Only on the live site (lib/liveSite.ts). `id` — u Purchase ID objednávky.
  */
 export const sendCAPIEvent = async (
   eventName: string,
   userData?: UserData,
   customData?: CustomData,
+  id?: string,
 ) => {
-  if (!hasConsentCookie()) return
+  if (!hasConsentCookie() || !isLiveSite()) return
 
-  const eventId = generateEventId()
+  const eventId = id || generateEventId()
 
   // Push to dataLayer for GTM deduplication (client-side pixel uses same event_id)
-  if (typeof window !== 'undefined' && window.dataLayer) {
-    window.dataLayer.push({
-      event: `fb_${eventName.toLowerCase()}`,
-      fb_event_id: eventId,
-    })
-  }
+  pushToDataLayer(eventName, eventId)
 
   // Collect browser-side identifiers for better Event Match Quality
   const fbp = getCookie('_fbp')

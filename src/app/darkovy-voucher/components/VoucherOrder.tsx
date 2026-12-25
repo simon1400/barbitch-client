@@ -9,6 +9,7 @@ import { Container } from 'components/Container'
 import { ConsentCheckbox } from 'components/form/ConsentCheckbox'
 import { marketingChoice, MarketingOptOut } from 'components/form/EmailOptOut'
 import { Input } from 'components/form/Input'
+import { getAdTracking } from 'fetch/pixel'
 import { getBookingAttribution } from 'lib/attribution'
 import { useKeyboardOpen } from 'lib/useKeyboardOpen'
 import { rememberCheckout } from 'lib/voucherCheckout'
@@ -504,6 +505,7 @@ export const VoucherOrder = ({
         form: voucherForm,
         ...deliveryBody(),
         attribution: getBookingAttribution(),
+        tracking: getAdTracking(),
         marketing: marketingChoice(optOut),
       })
       // Kontakt pro událost Purchase na stránce „Děkujeme“ (v URL nikdy není).

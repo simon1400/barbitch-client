@@ -4,7 +4,7 @@ import type { IVoucherCheckoutStatus } from 'app/book/fetch/engine'
 
 import { getVoucherCheckout } from 'app/book/fetch/engine'
 import { sendGoogleAdsConversion } from 'fetch/googleAds'
-import { sendCAPIEvent } from 'fetch/pixel'
+import { hasConsentCookie, pushPurchaseId, sendCAPIEvent } from 'fetch/pixel'
 import { readCheckout, rememberCheckout } from 'lib/voucherCheckout'
 import { formatKc } from 'lib/vouchers'
 import { CircleCheckBig, CircleX, LoaderCircle } from 'lucide-react'
@@ -23,13 +23,25 @@ const POLL_MAX = 40
 
 type View = IVoucherCheckoutStatus | 'loading' | 'not_found'
 
-/** Purchase až po skutečném zaplacení a jen jednou (kontakt z objednávky v tomto okně). */
-const trackPurchase = (token: string, price: number) => {
+/**
+ * Purchase až po skutečném zaplacení, jen se souhlasem a jen jednou (kontakt z objednávky v tomto
+ * okně). ID události = ID objednávky, stejné jako ze serveru. Posílá-li ji server (`serverPurchase`),
+ * stránka předá jen ID pro Pixel v GTM; jinak (souhlas až po objednávce) ji pošle sama.
+ */
+const trackPurchase = (
+  token: string,
+  { price, orderId, serverPurchase }: IVoucherCheckoutStatus,
+) => {
   const contact = readCheckout(token)
-  if (!contact || contact.tracked) return
-  const conversion = { currency: 'CZK', value: price }
-  sendCAPIEvent('Purchase', { email: contact.email, phone: contact.phone }, conversion)
-  sendGoogleAdsConversion('Purchase', { email: contact.email, phone: contact.phone }, conversion)
+  if (!contact || contact.tracked || !hasConsentCookie()) return
+  if (serverPurchase && orderId) {
+    pushPurchaseId(orderId)
+  } else if (!serverPurchase) {
+    const user = { email: contact.email, phone: contact.phone }
+    const conversion = { currency: 'CZK', value: price }
+    sendCAPIEvent('Purchase', user, conversion, orderId)
+    sendGoogleAdsConversion('Purchase', user, conversion, orderId)
+  }
   rememberCheckout(token, { ...contact, tracked: true })
 }
 
@@ -76,7 +88,7 @@ export const ThankYouClient = ({ token }: { token: string }) => {
     try {
       const data = await getVoucherCheckout(token)
       setView(data)
-      if (data.status === 'paid') trackPurchase(token, data.price)
+      if (data.status === 'paid') trackPurchase(token, data)
     } catch (err) {
       const status = (err as { response?: { status?: number } })?.response?.status
       if (status === 404) setView('not_found')

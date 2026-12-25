@@ -1,5 +1,6 @@
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { MarketingChoice } from 'components/form/EmailOptOut'
+import type { AdTracking } from 'fetch/pixel'
 import type { BookingAttribution } from 'lib/attribution'
 
 import axios from 'axios'
@@ -63,6 +64,8 @@ export interface IVoucherCheckoutBody {
   pickupPoint?: { name: string }
   /** odkud kupující přišel na web (lib/attribution) — „Экономика рекламы“ (s338) */
   attribution?: BookingAttribution
+  /** údaje pro Purchase ze serveru, jen se souhlasem s cookies (s354) */
+  tracking?: AdTracking
   /** „Nepřeji si dostávat nabídky“ + verze textu, který viděl(a) (s340) */
   marketing?: MarketingChoice
 }
@@ -85,6 +88,10 @@ export interface IVoucherCheckoutStatus {
   email: string | null
   /** s329: tištěný voucher (vyzvednutí / pošta / AlzaBox) — jiný text, PDF e-mailem nepřijde. Starý server pole nemá. */
   delivery?: 'email' | 'pickup' | 'post' | 'post_registered' | 'alzabox' | 'handover'
+  /** s355: ID objednávky = ID události Purchase v Meta i Googlu. Starý server pole nemá. */
+  orderId?: string
+  /** s354: Purchase do Meta / Google posílá server — stránka už ne. Starý server pole nemá. */
+  serverPurchase?: boolean
 }
 
 export const getVoucherCheckout = async (token: string): Promise<IVoucherCheckoutStatus> => {

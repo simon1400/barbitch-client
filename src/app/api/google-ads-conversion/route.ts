@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 
 import crypto from 'node:crypto'
+import { adEventBlock } from 'lib/liveSite'
 // eslint-disable-next-line import/order
 import { NextResponse } from 'next/server'
 
@@ -30,6 +31,7 @@ const VALIDATE_ONLY = process.env.GOOGLE_DM_VALIDATE_ONLY === 'true'
 
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
 const INGEST_ENDPOINT = 'https://datamanager.googleapis.com/v1/events:ingest'
+const TIMEOUT_MS = 10_000
 
 function hashHex(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex')
@@ -69,6 +71,7 @@ async function getAccessToken(): Promise<string> {
       refresh_token: REFRESH_TOKEN as string,
       grant_type: 'refresh_token',
     }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   const json = await res.json()
   if (!res.ok) {
@@ -78,6 +81,10 @@ async function getAccessToken(): Promise<string> {
 }
 
 export async function POST(req: NextRequest) {
+  // s355: stejná kontrola jako u /api/fb-capi
+  const blocked = adEventBlock(req)
+  if (blocked) return NextResponse.json({ skipped: blocked })
+
   try {
     const body: ConversionRequestBody = await req.json()
     const { event_name, transaction_id, user_data, custom_data, gclid, gbraid, wbraid } = body
@@ -147,6 +154,7 @@ export async function POST(req: NextRequest) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 
     const result = await response.json()
@@ -155,6 +163,11 @@ export async function POST(req: NextRequest) {
       console.error('Data Manager API error:', result)
       return NextResponse.json({ error: result }, { status: response.status })
     }
+
+    // 200 = jen „přijato ke zpracování“; výsledek jde u Googlu dohledat podle requestId (s354)
+    console.info(
+      `Google Ads conversion ${event_name} ${transaction_id ?? '-'} requestId ${result?.requestId ?? '-'}`,
+    )
 
     return NextResponse.json({ success: true, result })
   } catch (error) {

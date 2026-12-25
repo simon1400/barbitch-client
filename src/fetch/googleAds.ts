@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { isLiveSite } from 'lib/liveSite'
 
 import { hasConsentCookie } from './pixel'
 
@@ -28,15 +29,17 @@ interface CustomData {
  * Mirrors sendCAPIEvent: gated on cookie consent, swallows errors so it never
  * breaks the user flow. The matching gclid/gbraid/wbraid (if any) are read from
  * the first-party cookies set by <GoogleAdsClickId /> on the landing page.
+ * Only on the live site. `id` — u Purchase ID objednávky (stejné posílá server).
  */
 export const sendGoogleAdsConversion = async (
   eventName: 'Lead' | 'Purchase',
   userData?: UserData,
   customData?: CustomData,
+  id?: string,
 ) => {
-  if (!hasConsentCookie()) return
+  if (!hasConsentCookie() || !isLiveSite()) return
 
-  const transactionId = generateTransactionId()
+  const transactionId = id || generateTransactionId()
 
   try {
     await axios.post('/api/google-ads-conversion', {

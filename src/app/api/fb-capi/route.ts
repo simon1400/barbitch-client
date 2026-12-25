@@ -1,12 +1,14 @@
 import type { NextRequest } from 'next/server'
 
 import crypto from 'node:crypto'
+import { adEventBlock } from 'lib/liveSite'
 // eslint-disable-next-line import/order
 import { NextResponse } from 'next/server'
 
 const PIXEL_ID = process.env.PIXEL_ID
 const ACCESS_TOKEN = process.env.PIXEL_ACCESS_TOKEN
 const TEST_EVENT_CODE = process.env.FB_TEST_EVENT_CODE
+const TIMEOUT_MS = 10_000
 
 function hashSHA256(value: string): string {
   return crypto.createHash('sha256').update(value.trim().toLowerCase()).digest('hex')
@@ -27,6 +29,11 @@ interface CAPIRequestBody {
 }
 
 export async function POST(req: NextRequest) {
+  // s355: souhlas a doménu ověřuje server sám, ne podle toho, co tvrdí prohlížeč
+  const blocked = adEventBlock(req)
+  if (blocked) return NextResponse.json({ skipped: blocked })
+  if (!PIXEL_ID || !ACCESS_TOKEN) return NextResponse.json({ skipped: 'fb-capi not configured' })
+
   try {
     const body: CAPIRequestBody = await req.json()
     const {
@@ -92,6 +99,7 @@ export async function POST(req: NextRequest) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       },
     )
 

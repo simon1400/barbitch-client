@@ -14,6 +14,7 @@ import SeasonBar from 'components/SeasonBar'
 import { AppProvider } from 'context/AppContext'
 import { getLinkToReserve } from 'fetch/contact'
 import { HideOnRoutes } from 'helpers/HideOnRoutes'
+import { LIVE_HOST_RE } from 'lib/liveSite'
 import { seasonPhase } from 'lib/season'
 import { BRAND, DEFAULT_OG_IMAGE } from 'lib/seo'
 import { Montserrat } from 'next/font/google'
@@ -101,13 +102,16 @@ export default async function RootLayout({
         />
       </head>
       <Script id={'gtm-init'} strategy={'lazyOnload'}>
+        {/* GTM (a v něm Pixel, GA4, Google Ads, Clarity) jen na ostrém webu — lib/liveSite.ts */}
         {`
-          window.dataLayer=window.dataLayer||[];
-          window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
-          var s=document.createElement('script');
-          s.async=true;
-          s.src='https://www.googletagmanager.com/gtm.js?id=GTM-5SP5MPTB';
-          document.head.appendChild(s);
+          if(${LIVE_HOST_RE}.test(location.hostname)){
+            window.dataLayer=window.dataLayer||[];
+            window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+            var s=document.createElement('script');
+            s.async=true;
+            s.src='https://www.googletagmanager.com/gtm.js?id=GTM-5SP5MPTB';
+            document.head.appendChild(s);
+          }
         `}
       </Script>
       <body className={`bg-base antialiased overflow-x-hidden ${montserat.className}`}>
