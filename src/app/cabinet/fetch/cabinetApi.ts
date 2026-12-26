@@ -136,6 +136,8 @@ export interface ILoyaltyBonusReward {
 export interface ICabinetLoyalty {
   cardYear: number
   balanceKc: number
+  // cena jedné nálepky v tomto karetním roce (2026: 1 000 Kč, od 2027: 2 000 Kč)
+  stampKc?: number
   stamps: number
   track: ILoyaltyTrackItem[]
   bonusReward: ILoyaltyBonusReward | null

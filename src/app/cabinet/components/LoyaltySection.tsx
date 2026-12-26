@@ -20,7 +20,7 @@ import {
 
 import { fmtDay, ghostBtnCls, SectionTitle } from './shared'
 
-// Физическая карта bitchcard = 8 наклеек (FINISH на 8 000 Kč); цифровой трек
+// Физическая карта bitchcard = 8 наклеек (FINISH на 8-й); цифровой трек
 // рисует те же 8 кружков, milestone-ступени подсвечены порогом из трека.
 const CARD_STAMPS = 8
 
@@ -30,6 +30,9 @@ const REASON_LABELS: Record<string, string> = {
   signup: 'Bonus za registraci',
   referral: 'Doporučení',
 }
+
+// Цена наклейки приходит с сервера: 1 000 Kč до конца 2026, с 1.1.2027 — 2 000 Kč.
+const stampKcOf = (loyalty: ICabinetLoyalty): number => loyalty.stampKc || 1000
 
 const fmtKc = (n: number) => `${n.toLocaleString('cs-CZ')} Kč`
 
@@ -51,8 +54,8 @@ const bookingOptionLabel = (b: ICabinetBooking): string => {
   return `${fmtDay(b.date)}${time}${price}`
 }
 
-// Наклейки 1..8 (za každých 1 000 Kč), соединённые прогресс-линией. Milestone
-// (3-я / 5-я / 8-я — порог/1000) = тот же кружок со звёздочкой-бейджем и
+// Наклейки 1..8 (за каждые stampKc), соединённые прогресс-линией. Milestone
+// (3-я / 5-я / 8-я — порог/stampKc) = тот же кружок со звёздочкой-бейджем и
 // подписью скидки под ним, отдельных кружков наград нет.
 const stampCircleCls = (filled: boolean, isMilestone: boolean): string => {
   if (filled) {
@@ -68,14 +71,14 @@ const stampCircleCls = (filled: boolean, isMilestone: boolean): string => {
 const stampNote = (n: number, loyalty: ICabinetLoyalty, milestone?: ILoyaltyTrackItem): string => {
   const reward = milestone ? ` — ${milestone.title}` : ''
   if (loyalty.stamps >= n) return `${n}. nálepka získaná${reward}`
-  return `${n}. nálepka${reward} · zbývá ${fmtKc(Math.max(0, n * 1000 - loyalty.balanceKc))}`
+  return `${n}. nálepka${reward} · zbývá ${fmtKc(Math.max(0, n * stampKcOf(loyalty) - loyalty.balanceKc))}`
 }
 
 const StampsRow = ({ loyalty }: { loyalty: ICabinetLoyalty }) => {
   const [picked, setPicked] = useState<number | null>(null)
   const milestones = new Map<number, ILoyaltyTrackItem>()
   for (const item of loyalty.track) {
-    milestones.set(Math.round(item.thresholdKc / 1000), item)
+    milestones.set(Math.round(item.thresholdKc / stampKcOf(loyalty)), item)
   }
   const row = (
     <div className={'flex items-start pb-5 mb-2'}>
@@ -568,8 +571,8 @@ interface Props {
   onChanged: () => void
 }
 
-// Секция «Věrnostní program» (К4): цифровая bitchcard — наклейки за každých
-// 1 000 Kč, трек ступеней (kód + platnost), uplatnění награды на предстоящую
+// Секция «Věrnostní program» (К4): цифровая bitchcard — наклейки за каждые
+// stampKc, трек ступеней (kód + platnost), uplatnění награды на предстоящую
 // бронь, свернутая история транзакций. Стиль 1:1 с остальными секциями кабинета.
 export const LoyaltySection = ({ loyalty, bookings, onChanged }: Props) => {
   // индекс ступени трека, у которой открыт инлайн «уплатнить на бронь»
@@ -579,7 +582,8 @@ export const LoyaltySection = ({ loyalty, bookings, onChanged }: Props) => {
   const [flash, setFlash] = useState('')
   const [showTx, setShowTx] = useState(false)
 
-  const nextStampKc = 1000 - (loyalty.balanceKc % 1000 || 0)
+  const stampKc = stampKcOf(loyalty)
+  const nextStampKc = stampKc - (loyalty.balanceKc % stampKc || 0)
   // На одну бронь = одна скидка → в выбор попадают только брони без уже
   // применённой награды (иначе движок вернёт booking_has_redemption).
   const applicableBookings = bookings.upcoming.filter((b) => !b.discount)
@@ -640,7 +644,7 @@ export const LoyaltySection = ({ loyalty, bookings, onChanged }: Props) => {
         <p className={'text-[#A0A0A0] text-xss'}>
           {loyalty.stamps >= CARD_STAMPS
             ? 'Karta je plná — gratulujeme! ✦'
-            : `Nálepka za každých 1 000 Kč · do další zbývá ${fmtKc(nextStampKc)}`}
+            : `Nálepka za každých ${fmtKc(stampKc)} · do další zbývá ${fmtKc(nextStampKc)}`}
         </p>
         <div className={'mt-4 text-left'}>
           {loyalty.track.map((item, idx) => (
