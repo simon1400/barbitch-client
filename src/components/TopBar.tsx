@@ -23,7 +23,12 @@ const Strip = ({ phrase }: { phrase: ReactNode }) => (
  * `prefers-reduced-motion` = stojí. Pod lištou spejsr stejné výšky, takže
  * hlavička (`absolute`) i obsah sjedou dolů. `after:` zvětšuje zónu dotyku na
  * 44 px, vzhled lišty (36 / 40 px) se nemění.
+ *
+ * `--topbar-h` (36 / 40 px, bez lišty proměnná chybí = 0): sekce „na celou
+ * výšku okna“ si ji odečítají, jinak by jejich spodek sjel pod okraj okna.
  */
+const BAR_HEIGHT_CSS = ':root{--topbar-h:36px}@media (min-width:1024px){:root{--topbar-h:40px}}'
+
 const TopBar = ({
   href,
   ariaLabel,
@@ -36,6 +41,7 @@ const TopBar = ({
   className?: string
 }) => (
   <>
+    <style>{BAR_HEIGHT_CSS}</style>
     <Link
       href={href}
       aria-label={ariaLabel}

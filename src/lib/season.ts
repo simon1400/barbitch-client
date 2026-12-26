@@ -1,7 +1,7 @@
 // Vánoční a silvestrovská kampaň webu (zadání docs/marketing/XMAS_SITE_PROMPT.md).
 // ──────────────────────────────────────────────────────────────────────────
 // VYPNUTÍ: stačí změnit `enabled` na `false` a nasadit. Zmizí černá běžící
-// lišta nahoře, jiskry a „Koupit voucher“ v hero hlavní stránky, vánoční
+// lišta nahoře, sníh a „Koupit voucher“ v hero hlavní stránky, vánoční
 // koule na ruce i odznaky v kalendáři rezervace. Po datu `to` (včetně) se vše
 // vypne samo — stránky se obnovují jednou za hodinu (ISR), takže nejpozději
 // do hodiny po půlnoci. Hero zůstává růžový (na rozdíl od lib/halloween.ts).
@@ -28,7 +28,7 @@ export const SEASON = {
   // Hlavní vypínač celé kampaně.
   enabled: true,
 
-  // Celé období (jiskry, koule na ruce, odznaky v kalendáři), obě data včetně.
+  // Celé období (sníh v hero, koule na ruce, odznaky v kalendáři), obě data včetně.
   from: '2026-12-08',
   to: '2026-12-31',
 
@@ -53,7 +53,9 @@ export const SEASON = {
       text: 'Nehty na Silvestra — poslední volné termíny',
       cta: 'Rezervovat →',
       href: null,
-      heroVoucher: false,
+      // Lišta zve na rezervaci, v hero ale „Koupit voucher“ zůstává do konce
+      // kampaně (rozhodnutí majitele 26.12) — lidé ho kupují i po Vánocích.
+      heroVoucher: true,
     },
   } satisfies Record<SeasonPhase, PhaseConfig>,
 

@@ -41,6 +41,7 @@ import { HomeHero } from 'sections/home/HomeHero'
 import HomePosts from 'sections/home/HomePosts'
 import HomeReviews from 'sections/home/HomeReviews'
 import PopularServices from 'sections/home/PopularServices'
+import { SnowLedge } from 'sections/home/Snow'
 import Team from 'sections/home/Team'
 import WhyRibbons from 'sections/home/WhyRibbons'
 import { HalloweenHero } from 'sections/Top/HalloweenHero'
@@ -173,8 +174,9 @@ const Home = async () => {
           season={season}
         />
       )}
+      {!!phase && <SnowLedge />}
       <HandSec
-        ornament={!!phase}
+        snow={!!phase}
         title={content.servicesTitle?.trim() || DEFAULT_SERVICES_TITLE}
         services={homeServices}
         prices={prices}

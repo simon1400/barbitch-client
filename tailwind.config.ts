@@ -377,10 +377,19 @@ const config: Config = {
           '0%, 100%': { transform: 'rotate(7deg)' },
           '50%': { transform: 'rotate(4deg)' },
         },
-        // Vánoční kampaň (lib/season.ts): mrkající jiskry v hero, koule na ruce.
-        twinkle: {
-          '0%, 100%': { opacity: '.25', transform: 'scale(.7)' },
-          '50%': { opacity: '1', transform: 'scale(1)' },
+        // Vánoční kampaň (lib/season.ts): sníh v hero, koule na ruce.
+        // Vločka = sloupec na výšku hero, posun o 100 % = pád až na „zem“.
+        'snow-fall': {
+          '0%': { transform: 'translate3d(0, -6%, 0)' },
+          '100%': { transform: 'translate3d(0, 100%, 0)' },
+        },
+        'snow-sway': {
+          '0%': { transform: 'translateX(calc(var(--sway, 12px) * -1))' },
+          '100%': { transform: 'translateX(var(--sway, 12px))' },
+        },
+        'snow-settle': {
+          '0%': { transform: 'scaleY(0)' },
+          '100%': { transform: 'scaleY(1)' },
         },
         'season-swing': {
           '0%, 100%': { transform: 'rotate(-4deg)' },
@@ -397,7 +406,9 @@ const config: Config = {
         lamp: 'lamp 9s steps(1, end) infinite',
         bulb: 'bulb 4s steps(1, end) infinite',
         swing: 'swing 6s ease-in-out infinite',
-        twinkle: 'twinkle 3.6s ease-in-out infinite',
+        'snow-fall': 'snow-fall 12s linear infinite',
+        'snow-sway': 'snow-sway 4s ease-in-out infinite alternate',
+        'snow-settle': 'snow-settle 16s cubic-bezier(.2, .7, .3, 1) 1.5s both',
         'season-swing': 'season-swing 4s ease-in-out infinite',
       },
     },
