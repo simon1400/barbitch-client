@@ -32,6 +32,7 @@ const TEMPLATES = new Set([
   'xmas-termine',
   'xmas-voucher',
   'silvestr',
+  'pf-2027',
 ])
 
 // s323: Resend отвечает 429 с этими кодами, когда кончилась квота команды.
