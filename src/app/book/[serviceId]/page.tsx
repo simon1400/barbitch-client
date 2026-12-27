@@ -4,6 +4,7 @@ import type { IEngineEmployee, IEngineService, ISelection } from '../fetch/engin
 
 import { MasterIcon } from 'icons/Master'
 import { calcJuniorPrice, JUNIOR_DISCOUNT_PERCENT } from 'lib/junior'
+import { shortDay } from 'lib/shortDay'
 import Link from 'next/link'
 
 import {
@@ -38,6 +39,14 @@ const ProfileImage = ({ src, className }: { src: string | null; className?: stri
     )}
   </span>
 )
+
+/** Nejbližší volný den; undefined = server ho neposlal → nic (s361). */
+const Nearest = ({ date }: { date: string | null | undefined }) =>
+  date === undefined ? null : (
+    <span className={'block mt-1.5 text-[12px] leading-none text-[#A0A0A0]'}>
+      {date ? `nejbližší termín ${shortDay(date)}` : 'momentálně plně obsazená'}
+    </span>
+  )
 
 const JuniorBadge = () => (
   <span
@@ -131,6 +140,10 @@ const BookPersonalPage = async ({ params, searchParams }: any) => {
   const { seniorPrice } = calcSelectionPricing(service, selection)
   const juniorPrice = calcJuniorPrice(seniorPrice)
   const qs = selectionToQuery(selection)
+  const nearestAny = employees
+    .map((e) => e.nearestDate)
+    .filter((d): d is string => Boolean(d))
+    .sort()[0]
 
   return (
     <div className={'bg-[#252523] rounded-special-small px-3 pb-0'}>
@@ -152,7 +165,10 @@ const BookPersonalPage = async ({ params, searchParams }: any) => {
                   />
                 ))}
               </span>
-              <h2 className={'w-full text-xs1 leading-none'}>{'Kdokoliv'}</h2>
+              <span className={'w-full'}>
+                <h2 className={'text-xs1 leading-none'}>{'Kdokoliv'}</h2>
+                <Nearest date={nearestAny} />
+              </span>
               <img src={'/assets/icons/chevronRight.svg'} alt={'Chevron right icon'} />
             </Link>
           </li>
@@ -171,9 +187,12 @@ const BookPersonalPage = async ({ params, searchParams }: any) => {
                 src={engineAssetUrl(personal.photoUrl)}
                 className={'min-w-10 w-10 h-10'}
               />
-              <span className={'flex-1 flex items-center gap-2 min-w-0'}>
-                <h2 className={'text-xs1 leading-none'}>{personal.name}</h2>
-                {personal.tier === 'junior' && <JuniorBadge />}
+              <span className={'flex-1 min-w-0'}>
+                <span className={'flex items-center gap-2'}>
+                  <h2 className={'text-xs1 leading-none'}>{personal.name}</h2>
+                  {personal.tier === 'junior' && <JuniorBadge />}
+                </span>
+                <Nearest date={personal.nearestDate} />
               </span>
               {personal.tier === 'junior' && (
                 <JuniorPrice seniorPrice={seniorPrice} juniorPrice={juniorPrice} />

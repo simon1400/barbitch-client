@@ -103,7 +103,13 @@ export default function BookCalendarClient({ initialData }: BookCalendarClientPr
       startNavigation(() => router.push(`/book/reservation/${hold.holdId}`))
     } catch (error) {
       setLoadingTimepicker('')
-      if (engineErrorCode(error) === 'slot_taken') {
+      const code = engineErrorCode(error)
+      if (code === 'employee_offline') {
+        // мастера сняли с сайта, пока страница была открыта — сервер отдаст панель с выходом
+        router.refresh()
+        return
+      }
+      if (code === 'slot_taken') {
         // Слот заняли, пока клиент выбирал — обновляем доступность с сервера.
         setSlotError('Tento termín byl právě obsazen. Vyberte prosím jiný čas.')
         router.refresh()

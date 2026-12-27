@@ -15,6 +15,7 @@ import {
 
 import BookCalendarClient from './BookCalendarClient'
 import CalendarSkeleton from './components/CalendarSkeleton'
+import NoTermsPanel from './components/NoTermsPanel'
 
 export const metadata: Metadata = {
   title: 'Výběr termínu | Rezervace',
@@ -43,6 +44,8 @@ async function BookCalendarContent({
   // вообще не делает услугу — на шаге выбора его нет, сюда можно попасть только
   // прямой ссылкой/кнопкой «назад»
   let mismatch = false
+  // мастер снят с онлайн-записи (s361) — сюда ведёт старая ссылка или вкладка
+  let offline = false
   try {
     const availability = await getEngineAvailability({
       service: serviceId,
@@ -55,7 +58,8 @@ async function BookCalendarContent({
   } catch (error) {
     const code = engineErrorCode(error)
     mismatch = code === 'employee_not_allowed' || code === 'employee_service_mismatch'
-    failed = !mismatch
+    offline = code === 'employee_offline'
+    failed = !mismatch && !offline
   }
 
   if (failed || mismatch) {
@@ -75,6 +79,25 @@ async function BookCalendarContent({
           {mismatch ? 'Zpět na výběr specialistky' : 'Zpět na výběr služby'}
         </Link>
       </div>
+    )
+  }
+
+  // Пустой календарь — тупик: вместо него ближайший день у любой другой (s361).
+  if (days.length === 0) {
+    const isAny = personalId === 'any'
+    const nearestOther = isAny
+      ? null
+      : await getEngineAvailability({ service: serviceId, selection, employee: 'any', from, to })
+          .then((a) => a.days[0]?.date ?? null)
+          .catch(() => null)
+    return (
+      <NoTermsPanel
+        serviceId={serviceId}
+        selection={selection}
+        offline={offline}
+        nearestOther={nearestOther}
+        isAny={isAny}
+      />
     )
   }
 

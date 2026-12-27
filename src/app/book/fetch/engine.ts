@@ -164,6 +164,8 @@ export interface IEngineEmployee {
   name: string
   tier: 'senior' | 'junior'
   photoUrl: string | null
+  /** Nejbližší volný den (YYYY-MM-DD); null = nemá volno; chybí = neznámé (s361). */
+  nearestDate?: string | null
 }
 
 export interface IEngineEmployeeList {
