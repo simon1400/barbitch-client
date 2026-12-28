@@ -2,6 +2,7 @@
 import type { IEngineService } from '../fetch/engine'
 
 import Image from 'components/Image'
+import { safeSessionStorage } from 'lib/safeStorage'
 import Link from 'next/link'
 import { useState } from 'react'
 
@@ -23,7 +24,7 @@ export const BookServiceItem = ({ service, category, isSelected }: BookServiceIt
 
   const handleClick = () => {
     // Сохраняем в sessionStorage для восстановления после возврата
-    sessionStorage.setItem(
+    safeSessionStorage.setItem(
       'lastBookingState',
       JSON.stringify({
         category,

@@ -1,5 +1,7 @@
 import axios from 'axios'
 import { isLiveSite } from 'lib/liveSite'
+import { safeLocalStorage } from 'lib/safeStorage'
+import { shortId } from 'lib/shortId'
 
 declare global {
   interface Window {
@@ -8,7 +10,7 @@ declare global {
 }
 
 function generateEventId(): string {
-  return `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
+  return `${Date.now()}-${shortId()}`
 }
 
 function getCookie(name: string): string | undefined {
@@ -18,11 +20,11 @@ function getCookie(name: string): string | undefined {
 }
 
 function getOrCreateExternalId(): string {
-  if (typeof localStorage === 'undefined') return ''
-  let id = localStorage.getItem('fb_external_id')
+  if (typeof window === 'undefined') return ''
+  let id = safeLocalStorage.getItem('fb_external_id')
   if (!id) {
-    id = `ext_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`
-    localStorage.setItem('fb_external_id', id)
+    id = `ext_${Date.now()}_${shortId()}`
+    safeLocalStorage.setItem('fb_external_id', id)
   }
   return id
 }

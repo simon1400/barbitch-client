@@ -3,6 +3,8 @@
 import type { ChatContact, ChatStatus } from './ChatNotices'
 
 import { CONSENT_REQUEST_EVENT, OPEN_CHAT_EVENT } from 'lib/chatEvents'
+import { safeLocalStorage, safeSessionStorage } from 'lib/safeStorage'
+import { shortId } from 'lib/shortId'
 import { X } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -156,7 +158,7 @@ export default function ChatWidget() {
   useEffect(() => {
     let data: { sessionId?: string; name?: string; contact?: ChatContact } | null = null
     try {
-      const stored = localStorage.getItem(STORE_KEY)
+      const stored = safeLocalStorage.getItem(STORE_KEY)
       if (stored) data = JSON.parse(stored)
     } catch {
       /* empty */
@@ -192,7 +194,7 @@ export default function ChatWidget() {
           setName(nm)
           setContact(c)
           try {
-            localStorage.setItem(
+            safeLocalStorage.setItem(
               STORE_KEY,
               JSON.stringify({ sessionId: sid, name: nm, contact: c }),
             )
@@ -238,7 +240,7 @@ export default function ChatWidget() {
       setShowTeaser(false)
       return
     }
-    const dismissed = sessionStorage.getItem('barbitch_chat_teaser_dismissed')
+    const dismissed = safeSessionStorage.getItem('barbitch_chat_teaser_dismissed')
     if (dismissed) return
 
     const timer = setTimeout(() => setShowTeaser(true), 60000)
@@ -345,17 +347,17 @@ export default function ChatWidget() {
 
   const startSession = () => {
     if (!name.trim()) return
-    const id = `chat_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`
+    const id = `chat_${Date.now()}_${shortId()}`
     setSessionId(id)
     setHasSession(true)
-    localStorage.setItem(STORE_KEY, JSON.stringify({ sessionId: id, name: name.trim() }))
+    safeLocalStorage.setItem(STORE_KEY, JSON.stringify({ sessionId: id, name: name.trim() }))
   }
 
   const saveContact = (c: ChatContact) => {
     setContact(c)
     setEditingContact(false)
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ sessionId, name, contact: c }))
+      safeLocalStorage.setItem(STORE_KEY, JSON.stringify({ sessionId, name, contact: c }))
     } catch {
       /* empty */
     }
@@ -391,7 +393,7 @@ export default function ChatWidget() {
 
   const dismissTeaser = () => {
     setShowTeaser(false)
-    sessionStorage.setItem('barbitch_chat_teaser_dismissed', '1')
+    safeSessionStorage.setItem('barbitch_chat_teaser_dismissed', '1')
   }
 
   const fetchNewMessages = async (sid: string) => {

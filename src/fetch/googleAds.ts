@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { isLiveSite } from 'lib/liveSite'
+import { shortId } from 'lib/shortId'
 
 import { hasConsentCookie } from './pixel'
 
@@ -10,7 +11,7 @@ function getCookie(name: string): string | undefined {
 }
 
 function generateTransactionId(): string {
-  return `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
+  return `${Date.now()}-${shortId()}`
 }
 
 interface UserData {

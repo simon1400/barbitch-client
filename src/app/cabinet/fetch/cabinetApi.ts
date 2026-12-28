@@ -1,6 +1,7 @@
 import type { IEngineAvailability, IEngineManageInfo } from '../../book/fetch/engine'
 
 import axios from 'axios'
+import { safeLocalStorage } from 'lib/safeStorage'
 
 // Data-слой личного кабинета клиента (/api/cabinet/* — custom api client-cabinet).
 // Ручки отдают ПЛОСКИЙ body (без Strapi-обёртки {data}) → свой axios-инстанс без
@@ -16,16 +17,15 @@ const apiUrl =
 const JWT_KEY = 'bb_cabinet_jwt'
 
 export const getCabinetJwt = (): string | null => {
-  if (typeof window === 'undefined') return null
-  return window.localStorage.getItem(JWT_KEY)
+  return safeLocalStorage.getItem(JWT_KEY)
 }
 
 export const setCabinetJwt = (jwt: string) => {
-  window.localStorage.setItem(JWT_KEY, jwt)
+  safeLocalStorage.setItem(JWT_KEY, jwt)
 }
 
 export const clearCabinetJwt = () => {
-  window.localStorage.removeItem(JWT_KEY)
+  safeLocalStorage.removeItem(JWT_KEY)
 }
 
 const Cabinet = axios.create({ baseURL: apiUrl, timeout: 15000, withCredentials: true })

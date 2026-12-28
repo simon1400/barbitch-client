@@ -4,6 +4,7 @@ import type { IEngineServiceGroup } from '../fetch/engine'
 
 import Button from 'components/Button'
 import { BOOK_SECTION_PARAM, findBookGroup, isBookSection } from 'lib/bookSection'
+import { safeSessionStorage } from 'lib/safeStorage'
 import { useCallback, useEffect, useState } from 'react'
 
 import {
@@ -54,7 +55,7 @@ export const BookServiceList = ({
   // Čte se z `location` až v efektu — `useSearchParams` by vyřadil stránku ze statického renderu.
   // Návrat zpět z dalšího kroku (`lastBookingState`) má přednost — obnoví i zvýraznění služby.
   useEffect(() => {
-    if (sessionStorage.getItem('lastBookingState')) return
+    if (safeSessionStorage.getItem('lastBookingState')) return
     const section = new URLSearchParams(window.location.search).get(BOOK_SECTION_PARAM)
     if (!isBookSection(section)) return
     const title = findBookGroup(
@@ -72,7 +73,7 @@ export const BookServiceList = ({
 
   // Návrat z dalšího kroku rezervace: rozbalíme kategorii a zvýrazníme službu.
   useEffect(() => {
-    const savedState = sessionStorage.getItem('lastBookingState')
+    const savedState = safeSessionStorage.getItem('lastBookingState')
     if (!savedState) return
     try {
       const parsed = JSON.parse(savedState)
@@ -81,7 +82,7 @@ export const BookServiceList = ({
     } catch {
       // Poškozený záznam nemá bránit zobrazení katalogu.
     }
-    sessionStorage.removeItem('lastBookingState')
+    safeSessionStorage.removeItem('lastBookingState')
   }, [])
 
   if (isLoading) {

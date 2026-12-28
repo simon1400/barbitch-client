@@ -1,3 +1,6 @@
+import { safeLocalStorage } from './safeStorage'
+import { shortId } from './shortId'
+
 const NOISE_PATTERNS = [
   /ResizeObserver loop/i,
   /^Script error\.?$/i,
@@ -52,24 +55,19 @@ function isNoise(msg: string, stack: string, url: string): boolean {
 }
 
 function getSessionId(): string {
-  if (typeof localStorage === 'undefined') return ''
   try {
-    const raw = localStorage.getItem('barbitch_chat')
+    const raw = safeLocalStorage.getItem('barbitch_chat')
     if (raw) {
       const parsed = JSON.parse(raw)
       if (parsed?.sessionId) return String(parsed.sessionId)
     }
   } catch {
-    /* ignore */
+    /* повреждённая запись чата */
   }
-  let id = localStorage.getItem('barbitch_error_session')
+  let id = safeLocalStorage.getItem('barbitch_error_session')
   if (!id) {
-    id = `err_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 8)}`
-    try {
-      localStorage.setItem('barbitch_error_session', id)
-    } catch {
-      /* ignore */
-    }
+    id = `err_${Date.now().toString(36)}_${shortId()}`
+    safeLocalStorage.setItem('barbitch_error_session', id)
   }
   return id
 }
