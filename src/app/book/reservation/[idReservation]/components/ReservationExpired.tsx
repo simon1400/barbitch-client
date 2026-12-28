@@ -18,7 +18,7 @@ export const ReservationExpired = ({ idReservation }: { idReservation: string })
       <p className={'text-[#A0A0A0] text-xss mb-5'}>
         {'Platnost této rezervace vypršela nebo nebyla nalezena. Vyberte prosím nový termín.'}
       </p>
-      <Button text={'Zpět na rezervaci'} href={'/book'} inverse small />
+      <Button text={'Zpět na rezervaci'} href={'/book'} inverse small reload />
     </div>
   )
 }

@@ -226,7 +226,7 @@ const BookForm = ({ idReservation, korekce = null }: Props) => {
             />
           )}
           {korekce?.paidHref && (
-            <Button text={'Rezervovat placenou korekci'} href={korekce.paidHref} small />
+            <Button text={'Rezervovat placenou korekci'} href={korekce.paidHref} small reload />
           )}
           <a href={'/book'} className={'text-[#A0A0A0] text-xss underline'}>
             {'Zpět na výběr služby'}

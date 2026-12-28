@@ -1,6 +1,11 @@
 'use client'
 import { motion, useMotionValue } from 'motion/react'
+import Link from 'next/link'
 import { useRef } from 'react'
+
+import { useCloseMenuOnSamePage } from './useCloseMenuOnSamePage'
+
+const MotionLink = motion.create(Link)
 
 interface LinkProps {
   heading: string
@@ -11,6 +16,8 @@ interface LinkProps {
 
 const MenuLink = ({ heading, href, size, reverse = false }: LinkProps) => {
   const ref = useRef<HTMLAnchorElement | null>(null)
+
+  const closeMenu = useCloseMenuOnSamePage()
 
   const x = useMotionValue(0)
   const y = useMotionValue(0)
@@ -32,8 +39,9 @@ const MenuLink = ({ heading, href, size, reverse = false }: LinkProps) => {
   }
 
   return (
-    <motion.a
+    <MotionLink
       href={href}
+      onClick={closeMenu(href)}
       ref={ref}
       onMouseMove={handleMouseMove}
       initial={'initial'}
@@ -69,7 +77,7 @@ const MenuLink = ({ heading, href, size, reverse = false }: LinkProps) => {
           ))}
         </motion.span>
       </div>
-    </motion.a>
+    </MotionLink>
   )
 }
 

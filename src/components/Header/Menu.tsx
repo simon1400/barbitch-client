@@ -9,6 +9,7 @@ import { usePathname } from 'next/navigation'
 import { Container } from '../Container'
 
 import { isHalloweenHome } from './darkPage'
+import { useCloseMenuOnSamePage } from './useCloseMenuOnSamePage'
 
 const MenuLink = dynamic(() => import('./MenuLink'))
 const Button = dynamic(() => import('../Button'))
@@ -17,6 +18,7 @@ const HAZARD = 'absolute left-0 w-full h-2.5 lg:h-[14px] bg-hazard-sm lg:bg-haza
 
 const Menu = ({ nav, halloween }: { nav: IDataNav; halloween: boolean }) => {
   const { menu: open } = useAppContext()
+  const closeMenu = useCloseMenuOnSamePage()
   const pathname = usePathname()
   const halloweenHome = isHalloweenHome(pathname, halloween)
   return (
@@ -80,6 +82,7 @@ const Menu = ({ nav, halloween }: { nav: IDataNav; halloween: boolean }) => {
               id={'book-button'}
               text={'Rezervovat termín'}
               href={'/book'}
+              onClick={closeMenu('/book')}
             />
           </nav>
         </div>

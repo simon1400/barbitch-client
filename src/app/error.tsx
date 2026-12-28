@@ -33,6 +33,7 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
         <Button
           text={'Zkusit znovu'}
           href={'/'}
+          reload
           onClick={(e) => {
             e.preventDefault()
             reset()

@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import Link from 'next/link'
 import { BreadcrumbSchema } from 'schemasOrg/breadcrumb'
 
 import { Container } from './Container'
@@ -64,9 +65,13 @@ export const Breadcrumbs = ({ items, back, next }: BreadcrumbsProps) => {
                     </span>
                   ) : (
                     <>
-                      <a className={'hover:text-primary duration-200'} href={item.url}>
+                      <Link
+                        prefetch={false}
+                        className={'hover:text-primary duration-200'}
+                        href={item.url}
+                      >
                         {item.name}
-                      </a>
+                      </Link>
                       <span aria-hidden={'true'} className={'text-primary font-bold'}>
                         {'/'}
                       </span>
@@ -79,17 +84,18 @@ export const Breadcrumbs = ({ items, back, next }: BreadcrumbsProps) => {
 
           {!!backLink && (
             <div className={'hidden md:flex items-center gap-6 shrink-0'}>
-              <a
+              <Link
+                prefetch={false}
                 className={`${actionLink} whitespace-nowrap text-accent hover:text-primary duration-200`}
                 href={backLink.url}
               >
                 <ChevronLeft size={14} strokeWidth={2.5} aria-hidden={'true'} className={chevron} />
                 {backLink.label}
-              </a>
+              </Link>
               {!!next && (
                 <>
                   <span aria-hidden={'true'} className={'w-[1.5px] h-4 bg-[#1616154D]'} />
-                  <a className={`${actionLink} max-w-[22rem]`} href={next.url}>
+                  <Link prefetch={false} className={`${actionLink} max-w-[22rem]`} href={next.url}>
                     <span>
                       <span className={'text-[#767676]'}>{next.prefix}</span>{' '}
                       <span className={'text-accent group-hover:text-primary duration-200'}>
@@ -102,7 +108,7 @@ export const Breadcrumbs = ({ items, back, next }: BreadcrumbsProps) => {
                       aria-hidden={'true'}
                       className={`${chevron} text-accent group-hover:text-primary duration-200`}
                     />
-                  </a>
+                  </Link>
                 </>
               )}
             </div>

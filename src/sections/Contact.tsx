@@ -4,6 +4,7 @@ import { Marquee } from 'components/Marquee'
 import { getContact, getContactExtras, getLinkToReserve } from 'fetch/contact'
 import { LogoIcon } from 'icons/Logo'
 import { parseHtml } from 'lib/parseHtml'
+import Link from 'next/link'
 
 import { FooterMap, NotOnKontakt } from './ContactExtras'
 import { BbLink, Heart, SectionTitle, WRAP } from './home/ui'
@@ -232,7 +233,8 @@ const Contact = async () => {
             (audit s301: /o-nas a /firemni-vouchery bez odkazu z patičky). */}
         <nav aria-label={'O salonu'} className={'flex flex-wrap gap-x-6 lg:gap-x-8 pb-4 lg:pb-5'}>
           {SALON_LINKS.map((l) => (
-            <a
+            <Link
+              prefetch={false}
               key={l.href}
               href={l.href}
               className={
@@ -240,7 +242,7 @@ const Contact = async () => {
               }
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div
@@ -255,46 +257,51 @@ const Contact = async () => {
             aria-label={'Právní informace'}
             className={'flex flex-col lg:flex-row lg:flex-wrap lg:gap-x-6'}
           >
-            <a
+            <Link
+              prefetch={false}
               className={
                 'py-3 text-[13px] text-white underline lg:no-underline hover:text-[#ff9dbb]'
               }
               href={'/zasady-ochrany-osobnich-udaju'}
             >
               {'Zásady ochrany osobních údajů'}
-            </a>
-            <a
+            </Link>
+            <Link
+              prefetch={false}
               className={
                 'py-3 text-[13px] text-white underline lg:no-underline hover:text-[#ff9dbb]'
               }
               href={'/obchodni-podminky'}
             >
               {'Obchodní podmínky'}
-            </a>
-            <a
+            </Link>
+            <Link
+              prefetch={false}
               className={
                 'py-3 text-[13px] text-white underline lg:no-underline hover:text-[#ff9dbb]'
               }
               href={'/doprava-a-platba'}
             >
               {'Doprava a platba'}
-            </a>
-            <a
+            </Link>
+            <Link
+              prefetch={false}
               className={
                 'py-3 text-[13px] text-white underline lg:no-underline hover:text-[#ff9dbb]'
               }
               href={'/reklamacni-rad'}
             >
               {'Reklamační řád'}
-            </a>
-            <a
+            </Link>
+            <Link
+              prefetch={false}
               className={
                 'py-3 text-[13px] text-white underline lg:no-underline hover:text-[#ff9dbb]'
               }
               href={'/cookies-policy'}
             >
               {'Zásady používání cookies'}
-            </a>
+            </Link>
           </nav>
         </div>
         <PaymentLogos />

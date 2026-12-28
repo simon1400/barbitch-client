@@ -2,10 +2,12 @@
 import Button from 'components/Button'
 import Hamburger from 'components/Header/Hamburger'
 import { useAppContext } from 'context/AppContext'
+import Link from 'next/link'
 import { useParams, usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
 import { isDarkPage, isHalloweenHome, isPinkHeroPage } from './darkPage'
+import { useCloseMenuOnSamePage } from './useCloseMenuOnSamePage'
 
 // Иконка «Můj účet» — силуэт клиентки + фирменная розовая ✦ (стиль кабинета/bitchcard)
 const CabinetIcon = () => (
@@ -33,6 +35,7 @@ const Buttons = ({ linkToReserve, halloween }: { linkToReserve: string; hallowee
   // Halloween hero je tmavý, ale CTA zůstává — růžové (jako v otevřeném menu).
   const halloweenHome = isHalloweenHome(pathname, halloween)
   const { menu, setMenu } = useAppContext()
+  const closeMenu = useCloseMenuOnSamePage()
   const pinkHero = !!params?.post || isPinkHeroPage(pathname)
   const lightIcons = menu || pinkHero || darkPage || halloweenHome
 
@@ -62,13 +65,15 @@ const Buttons = ({ linkToReserve, halloween }: { linkToReserve: string; hallowee
           white={pinkHero}
           small
           href={linkToReserve}
+          onClick={closeMenu(linkToReserve)}
         />
       )}
 
       {/* На самой странице кабинета иконка «Můj účet» не нужна — мы уже внутри */}
       {!onCabinet && (
-        <a
+        <Link
           href={'/cabinet'}
+          prefetch={false}
           aria-label={'Můj účet'}
           title={'Můj účet'}
           className={`transition-colors duration-200 hover:text-primary ${
@@ -76,7 +81,7 @@ const Buttons = ({ linkToReserve, halloween }: { linkToReserve: string; hallowee
           }`}
         >
           <CabinetIcon />
-        </a>
+        </Link>
       )}
 
       <Hamburger

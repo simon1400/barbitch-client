@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
+import Link from 'next/link'
 
 interface ButtonProps {
   text: string
@@ -9,11 +10,31 @@ interface ButtonProps {
   outline?: boolean
   small?: boolean
   blank?: boolean
+  // Celé načtení stránky i pro vnitřní adresu (chybová obrazovka, vypršelá rezervace).
+  reload?: boolean
   className?: string
   id?: string
   onClick?: (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => void
   loading?: boolean
 }
+
+// `rel` u odkazů do nového okna: bez `noopener` má cílová stránka přístup
+// k `window.opener`. `_self` je výchozí chování, není ho třeba psát.
+const NEW_WINDOW = { target: '_blank', rel: 'noopener noreferrer' }
+
+// Stránky webu přes router (bez celého načtení, s365). Kotvy, tel:, mailto:, cizí
+// weby a odkazy do nového okna zůstávají obyčejné `<a>`.
+const opensInRouter = ({ href, blank, reload }: Pick<ButtonProps, 'href' | 'blank' | 'reload'>) =>
+  /^\/(?!\/)/.test(href) && !blank && !reload
+
+const ButtonContent = ({ text, loading }: Pick<ButtonProps, 'text' | 'loading'>) =>
+  loading ? (
+    <span className={'flex items-center justify-center h-full'}>
+      <LoaderCircle className={'animate-spin text-blue-500 w-8 h-8 stroke-white'} />
+    </span>
+  ) : (
+    text
+  )
 
 const Button = ({
   text,
@@ -23,6 +44,7 @@ const Button = ({
   outline = false,
   small = false,
   blank = false,
+  reload = false,
   className = '',
   id = '',
   onClick,
@@ -47,24 +69,24 @@ const Button = ({
         : 'bg-accent hover:text-primary'
   const combinedClasses = `${baseClasses} ${sizeClasses} ${colorClasses} ${className} ${textClasses} ${cursorClasses}`
 
+  if (opensInRouter({ href, blank, reload })) {
+    return (
+      <Link type={'button'} href={href} className={combinedClasses} id={id} onClick={onClick}>
+        <ButtonContent text={text} loading={loading} />
+      </Link>
+    )
+  }
+
   return (
     <a
       type={'button'}
       href={href}
-      // `rel` u odkazů do nového okna: bez `noopener` má cílová stránka přístup
-      // k `window.opener`. `_self` je výchozí chování, není ho třeba psát.
-      target={blank ? '_blank' : undefined}
-      rel={blank ? 'noopener noreferrer' : undefined}
+      {...(blank ? NEW_WINDOW : undefined)}
       className={combinedClasses}
       id={id}
       onClick={onClick}
     >
-      {!loading && text}
-      {loading && (
-        <span className={'flex items-center justify-center h-full'}>
-          <LoaderCircle className={'animate-spin text-blue-500 w-8 h-8 stroke-white'} />
-        </span>
-      )}
+      <ButtonContent text={text} loading={loading} />
     </a>
   )
 }
